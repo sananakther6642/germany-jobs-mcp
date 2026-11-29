@@ -1,0 +1,13 @@
+name: Feature or source request
+description: Suggest an improvement or a new job source
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What you want and why
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: For a new source
+      description: Link its documented endpoint, terms and robots.txt.
