@@ -1,0 +1,109 @@
+"""Ad-language, years, seniority, entry-level, and permit-phrase filters."""
+
+import re
+
+# English and German function words used for language detection
+_EN_WORDS = re.compile(
+    r"\b(?:the|and|of|to|in|is|for|with|you|your|we|our|will|are|this|that|have|from|be|as|an|at|on|by|or|it|not|they|their|can|work|team|join|looking|experience|skills|role|position)\b",
+    re.I,
+)
+_DE_WORDS = re.compile(
+    r"\b(?:die|der|das|und|in|zu|mit|für|sie|wir|ihr|ist|sind|wird|werden|haben|einen|eine|einem|einer|des|den|dem|auch|auf|bei|von|an|oder|als|aber|nicht|sich|nach|aus|im|am|zum|zur|über|uns|dein|ihre|mehr|sowie|wir|suchen|bieten|team|stelle|aufgaben|kenntnisse)\b",
+    re.I,
+)
+
+_YEARS = re.compile(r"\b(\d+)\s*(?:\+|(?:-|–|to|bis)\s*(\d+))?\s*(?:years?|yrs?|jahre?)\b", re.I)
+_YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
+
+_SENIOR = re.compile(
+    r"\b(?:senior|\bsr\b|lead|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp)\b", re.I
+)
+
+_INTERN = re.compile(
+    r"\b(?:intern(?:ship)?|working[\s-]student|werkstudent|thesis|abschlussarbeit|masterarbeit|praktik\w*|ausbildung|duales\s+studium)\b",
+    re.I,
+)
+
+_PERMIT = re.compile(
+    r"\b(?:valid|unrestricted|current|gültige?|unbeschränkte?)\s+(?:eu\s+)?(?:work\s+permit|arbeitserlaubnis|arbeitsrecht|visa|work\s+authorization)\b|"
+    r"\bwork\s+permit\s+(?:required|necessary|needed|vorausgesetzt|erforderlich)\b",
+    re.I,
+)
+
+
+# ponytail: deny-list, so an unlisted foreign town is kept; the location is shown on every result
+_FOREIGN = re.compile(
+    r"\b(?:netherlands|nederland|france|switzerland|schweiz|austria|österreich|belgium|spain|italy|poland|denmark|sweden|"
+    r"united kingdom|uk|england|ireland|portugal|czechia|luxembourg|usa|united states|india|"
+    r"amsterdam|rotterdam|utrecht|eindhoven|delft|den haag|paris|london|hatfield|vienna|wien|zurich|zürich|geneva|basel|"
+    r"brugg|madrid|barcelona|milan|warsaw|copenhagen|stockholm|brussels|dublin|lisbon|prague)\b",
+    re.I,
+)
+
+
+def in_location(location: str, wanted: str) -> bool:
+    """For "Germany", drop only places known to be abroad; otherwise match the wanted place as a word."""
+    wanted = (wanted or "").strip()
+    if not wanted:
+        return True
+    if wanted.lower() in ("germany", "deutschland"):
+        return not _FOREIGN.search(location or "")
+    return bool(re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", location or "", re.I))
+
+
+def ad_language(text: str) -> str:
+    """Classify ad text as 'en', 'de', or 'unknown'."""
+    if not text or len(text.split()) < 10:
+        return "unknown"
+    en = len(_EN_WORDS.findall(text))
+    de = len(_DE_WORDS.findall(text))
+    total = en + de
+    if total < 5:
+        return "unknown"
+    if en / total >= 0.65:
+        return "en"
+    if de / total >= 0.65:
+        return "de"
+    return "unknown"
+
+
+def years_asked(text: str) -> int | None:
+    """Return the smallest years number asked in the text if any bound >= 3, or None.
+
+    For a range like "2-3 years", returns 2 (the lower bound). For a bare "2 years", returns None.
+    """
+    best = None
+    for m in _YEARS.finditer(text or ""):
+        lo = int(m.group(1))
+        hi = int(m.group(2)) if m.group(2) else lo
+        if hi >= 3 and (best is None or lo < best):
+            best = lo
+    for m in _YEARS_MIN.finditer(text or ""):
+        n = int(m.group(1))
+        if n >= 3 and (best is None or n < best):
+            best = n
+    return best
+
+
+def is_senior(title: str) -> bool:
+    """Return True if the job title indicates a senior/lead/principal level."""
+    return bool(_SENIOR.search(title or ""))
+
+
+def is_entry_level_blocked(title: str, description: str) -> bool:
+    """Return True if the ad should be dropped for entry-level filtering.
+
+    Drops: senior titles, internships, working-student, thesis posts, and ads asking 3+ years.
+    Does NOT drop junior titles (they are entry-level).
+    """
+    if is_senior(title) or _INTERN.search(title or ""):
+        return True
+    if years_asked(description or "") is not None:
+        return True
+    return False
+
+
+def permit_phrase(text: str) -> str | None:
+    """Return the matched permit-phrase if found, else None. Flag only, never drops."""
+    m = _PERMIT.search(text or "")
+    return m.group(0) if m else None

@@ -1,0 +1,14 @@
+# private working files: never commit
+HANDOFF.md
+PLAN.md
+_private_reference/
+_private_plans/
+eval_data/
+.gstack/
+.env
+*.db
+__pycache__/
+.venv/
+dist/
+.DS_Store
+._*

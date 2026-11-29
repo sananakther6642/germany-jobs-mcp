@@ -1,0 +1,115 @@
+"""Tests for the HTTP helper (no network — monkey-patches urllib)."""
+
+import urllib.error
+import urllib.request
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from germany_jobs_mcp.http import HttpError, _SafeRedirect, cache_age, fetch, is_allowed_host
+
+
+# --- allowed-host list ---
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.arbeitnow.com/api/job-board-api",
+        "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+        "https://api.ashbyhq.com/posting-api/job-board/acme",
+        "https://api.lever.co/v0/postings/acme?mode=json",
+        "https://eu.api.lever.co/v0/postings/acme?mode=json",
+        "https://acme.recruitee.com/api/offers/",
+        "https://acme.jobs.personio.de/xml",
+        "https://acme.jobs.personio.com/xml",
+        "https://englishjobs.de/jobs/python",
+    ],
+)
+def test_allowed_host(url):
+    assert is_allowed_host(url) is True
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.com/steal",
+        "https://example.org/jobs",
+        "https://google.com",
+        "http://boards-api.greenhouse.io/v1/boards/acme/jobs",  # http, not https
+    ],
+)
+def test_blocked_host(url):
+    assert is_allowed_host(url) is False
+
+
+# --- blocked path enforcement (englishjobs clickout) ---
+def test_blocked_path_raises():
+    with pytest.raises(HttpError, match="blocked path"):
+        fetch("https://englishjobs.de/clickout/123")
+
+
+# --- size cap ---
+def test_size_cap_raises():
+    big = b"x" * (6 * 1024 * 1024)  # 6 MB > 5 MB cap
+
+    class FakeResp:
+        def read(self, n=-1):
+            return big[:n] if n > 0 else big
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+    with patch("germany_jobs_mcp.http._opener.open", return_value=FakeResp()):
+        with pytest.raises(HttpError, match="too large"):
+            fetch("https://www.arbeitnow.com/api/job-board-api")
+
+
+# --- successful fetch ---
+def test_fetch_success():
+    payload = b'{"jobs": []}'
+
+    class FakeResp:
+        def read(self, n=-1):
+            return payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+    with patch("germany_jobs_mcp.http._opener.open", return_value=FakeResp()):
+        result = fetch("https://www.arbeitnow.com/api/job-board-api")
+    assert result == payload.decode()
+
+
+# --- 429 raises HttpError with retry_after hint ---
+def test_fetch_429_raises():
+    err = urllib.error.HTTPError(url="", code=429, msg="Too Many Requests", hdrs=MagicMock(), fp=None)
+
+    with patch("germany_jobs_mcp.http._opener.open", side_effect=err), patch("time.sleep"):
+        with pytest.raises(HttpError) as exc_info:
+            fetch("https://www.arbeitnow.com/api/job-board-api")
+    assert exc_info.value.status == 429
+
+
+@pytest.mark.parametrize(
+    "target", ["https://evil.com/x", "https://api.lever.co/x", "https://englishjobs.de/clickout/1"]
+)
+def test_redirect_off_host_or_to_blocked_path_raises(target):
+    req = urllib.request.Request("https://englishjobs.de/jobs/python")
+    with pytest.raises(HttpError):
+        _SafeRedirect().redirect_request(req, None, 302, "Found", {}, target)
+
+
+def test_cache_avoids_second_request(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    resp = MagicMock()
+    resp.__enter__.return_value.read.return_value = b"hello"
+    with patch("germany_jobs_mcp.http._opener.open", return_value=resp) as opened, patch("time.sleep"):
+        url = "https://www.arbeitnow.com/api/job-board-api?page=1"
+        assert fetch(url, ttl=60) == fetch(url, ttl=60) == "hello"
+    assert opened.call_count == 1
+    assert cache_age(url) >= 0

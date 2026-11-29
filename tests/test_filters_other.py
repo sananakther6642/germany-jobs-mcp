@@ -1,0 +1,154 @@
+"""Tests for ad-language, years, seniority, entry-level, and permit-phrase filters."""
+
+import pytest
+
+from germany_jobs_mcp.filters.other import (
+    ad_language,
+    in_location,
+    is_entry_level_blocked,
+    is_senior,
+    permit_phrase,
+    years_asked,
+)
+
+
+# --- ad_language ---
+def test_ad_language_english():
+    text = "We are looking for a software engineer to join our team. You will work on challenging problems."
+    assert ad_language(text) == "en"
+
+
+def test_ad_language_german():
+    text = "Wir suchen einen Softwareentwickler für unser Team. Sie werden an anspruchsvollen Aufgaben arbeiten."
+    assert ad_language(text) == "de"
+
+
+def test_ad_language_unknown_short():
+    assert ad_language("Hello") == "unknown"
+
+
+def test_ad_language_empty():
+    assert ad_language("") == "unknown"
+
+
+# --- years_asked ---
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("3+ years of experience", 3),
+        ("Minimum 5 years experience", 5),
+        ("2-3 years", 2),
+        ("At least 4 years", 4),
+        ("1 year of experience", None),  # below threshold (< 3)
+        ("2 years experience", None),
+        ("No experience required", None),
+        ("", None),
+    ],
+)
+def test_years_asked(text, expected):
+    assert years_asked(text) == expected
+
+
+# --- is_senior (title-based) ---
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Senior Software Engineer",
+        "Lead Developer",
+        "Principal Engineer",
+        "Head of Engineering",
+        "Staff Engineer",
+        "Vice President of Engineering",
+        "VP Product",
+        "Engineering Director",
+    ],
+)
+def test_is_senior_true(title):
+    assert is_senior(title) is True
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Software Engineer",
+        "Junior Software Engineer",
+        "Graduate Engineer",
+        "Test Automation Engineer",
+    ],
+)
+def test_is_senior_false(title):
+    assert is_senior(title) is False
+
+
+# --- is_entry_level_blocked (drops internships, working-student, 3+ years) ---
+@pytest.mark.parametrize(
+    "title,desc,expected",
+    [
+        ("Software Engineer Intern", "", True),
+        ("Working Student Python", "", True),
+        ("Werkstudent Software", "", True),
+        ("Thesis Project Software", "", True),
+        ("Software Engineer", "3+ years of experience required", True),
+        ("Software Engineer", "2 years experience", False),
+        ("Software Engineer", "", False),
+        ("Junior Software Engineer", "", False),
+        ("Senior Software Engineer", "", True),
+    ],
+)
+def test_is_entry_level_blocked(title, desc, expected):
+    assert is_entry_level_blocked(title, desc) is expected
+
+
+# --- permit_phrase ---
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Valid work permit required",
+        "Unrestricted work permit",
+        "Gültige Arbeitserlaubnis erforderlich",
+        "Unbeschränkte Arbeitserlaubnis",
+        "valid EU work permit",
+    ],
+)
+def test_permit_phrase_detected(text):
+    assert permit_phrase(text) is not None
+
+
+def test_permit_phrase_none():
+    assert permit_phrase("No visa sponsorship available") is None
+    assert permit_phrase("") is None
+
+
+@pytest.mark.parametrize(
+    "loc",
+    [
+        "Berlin",
+        "Berlin, DE",
+        "Frankfurt am Main",
+        "Dorsten, Nordrhein-Westfalen, Deutschland",
+        "Germany",
+        "",
+        "Beckingen",
+    ],
+)
+def test_in_germany_keeps_german_and_unknown(loc):
+    assert in_location(loc, "Germany") is True
+
+
+@pytest.mark.parametrize(
+    "loc",
+    [
+        "Amsterdam",
+        "France (Remote)",
+        "Basel, Basel-Stadt, Switzerland",
+        "London, UK",
+        "Frankfurt am Main, Allemagne X, Netherlands",
+    ],
+)
+def test_in_germany_drops_foreign(loc):
+    assert in_location(loc, "Germany") is False
+
+
+def test_in_city():
+    assert in_location("Berlin, Germany", "berlin") is True
+    assert in_location("Hamburg", "Berlin") is False
