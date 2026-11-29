@@ -1,0 +1,38 @@
+[project]
+name = "germany-jobs-mcp"
+version = "0.1.0"
+description = "An MCP server for finding recent jobs in Germany."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    { name = "Sanan Akther", email = "58662059+sananakther6642@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "httpx2>=2.10",
+    "mcp>=2,<3",
+    "pydantic>=2.12",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.18,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["live: tests that call real external services"]
+addopts = "-m 'not live'"
