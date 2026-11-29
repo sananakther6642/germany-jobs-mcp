@@ -4,6 +4,7 @@ import pytest
 
 from germany_jobs_mcp.filters.other import (
     ad_language,
+    in_location,
     is_entry_level_blocked,
     is_senior,
     permit_phrase,
@@ -57,6 +58,9 @@ def test_years_asked(text, expected):
         "Principal Engineer",
         "Head of Engineering",
         "Staff Engineer",
+        "Vice President of Engineering",
+        "VP Product",
+        "Engineering Director",
     ],
 )
 def test_is_senior_true(title):
@@ -88,6 +92,7 @@ def test_is_senior_false(title):
         ("Software Engineer", "2 years experience", False),
         ("Software Engineer", "", False),
         ("Junior Software Engineer", "", False),
+        ("Senior Software Engineer", "", True),
     ],
 )
 def test_is_entry_level_blocked(title, desc, expected):
@@ -112,3 +117,38 @@ def test_permit_phrase_detected(text):
 def test_permit_phrase_none():
     assert permit_phrase("No visa sponsorship available") is None
     assert permit_phrase("") is None
+
+
+@pytest.mark.parametrize(
+    "loc",
+    [
+        "Berlin",
+        "Berlin, DE",
+        "Frankfurt am Main",
+        "Dorsten, Nordrhein-Westfalen, Deutschland",
+        "Germany",
+        "",
+        "Beckingen",
+    ],
+)
+def test_in_germany_keeps_german_and_unknown(loc):
+    assert in_location(loc, "Germany") is True
+
+
+@pytest.mark.parametrize(
+    "loc",
+    [
+        "Amsterdam",
+        "France (Remote)",
+        "Basel, Basel-Stadt, Switzerland",
+        "London, UK",
+        "Frankfurt am Main, Allemagne X, Netherlands",
+    ],
+)
+def test_in_germany_drops_foreign(loc):
+    assert in_location(loc, "Germany") is False
+
+
+def test_in_city():
+    assert in_location("Berlin, Germany", "berlin") is True
+    assert in_location("Hamburg", "Berlin") is False

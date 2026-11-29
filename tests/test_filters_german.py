@@ -54,3 +54,14 @@ def test_not_required(text):
 def test_empty_input():
     assert german_required("") is None
     assert german_required(None) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "German and English language skills required.\nExperience with SAP is a plus",
+        "Fluent German is required. Python is a plus.",
+    ],
+)
+def test_optional_wording_elsewhere_does_not_cancel(text):
+    assert german_required(text) is not None

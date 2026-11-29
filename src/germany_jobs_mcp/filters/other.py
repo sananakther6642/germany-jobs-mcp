@@ -15,7 +15,9 @@ _DE_WORDS = re.compile(
 _YEARS = re.compile(r"\b(\d+)\s*(?:\+|(?:-|–|to|bis)\s*(\d+))?\s*(?:years?|yrs?|jahre?)\b", re.I)
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
-_SENIOR = re.compile(r"\b(?:senior|\bsr\b|lead|principal|staff|head\s+of|architect|expert|manager)\b", re.I)
+_SENIOR = re.compile(
+    r"\b(?:senior|\bsr\b|lead|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp)\b", re.I
+)
 
 _INTERN = re.compile(
     r"\b(?:intern(?:ship)?|working[\s-]student|werkstudent|thesis|abschlussarbeit|masterarbeit|praktik\w*|ausbildung|duales\s+studium)\b",
@@ -27,6 +29,26 @@ _PERMIT = re.compile(
     r"\bwork\s+permit\s+(?:required|necessary|needed|vorausgesetzt|erforderlich)\b",
     re.I,
 )
+
+
+# ponytail: deny-list, so an unlisted foreign town is kept; the location is shown on every result
+_FOREIGN = re.compile(
+    r"\b(?:netherlands|nederland|france|switzerland|schweiz|austria|österreich|belgium|spain|italy|poland|denmark|sweden|"
+    r"united kingdom|uk|england|ireland|portugal|czechia|luxembourg|usa|united states|india|"
+    r"amsterdam|rotterdam|utrecht|eindhoven|delft|den haag|paris|london|hatfield|vienna|wien|zurich|zürich|geneva|basel|"
+    r"brugg|madrid|barcelona|milan|warsaw|copenhagen|stockholm|brussels|dublin|lisbon|prague)\b",
+    re.I,
+)
+
+
+def in_location(location: str, wanted: str) -> bool:
+    """For "Germany", drop only places known to be abroad; otherwise match the wanted place as a word."""
+    wanted = (wanted or "").strip()
+    if not wanted:
+        return True
+    if wanted.lower() in ("germany", "deutschland"):
+        return not _FOREIGN.search(location or "")
+    return bool(re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", location or "", re.I))
 
 
 def ad_language(text: str) -> str:
@@ -71,10 +93,10 @@ def is_senior(title: str) -> bool:
 def is_entry_level_blocked(title: str, description: str) -> bool:
     """Return True if the ad should be dropped for entry-level filtering.
 
-    Drops: internships, working-student, thesis posts, and ads asking 3+ years.
+    Drops: senior titles, internships, working-student, thesis posts, and ads asking 3+ years.
     Does NOT drop junior titles (they are entry-level).
     """
-    if _INTERN.search(title or ""):
+    if is_senior(title) or _INTERN.search(title or ""):
         return True
     if years_asked(description or "") is not None:
         return True

@@ -76,7 +76,8 @@ def german_required(text: str | None) -> str | None:
             return (text[max(0, m.start() - 60) : m.end() + 30]).strip()
         before = text[max(0, m.start() - 160) : m.start()]
         after = text[m.end() : m.end() + 70]
-        after = _SPLIT_AFTER.split(after)[0]
+        # a "plus" in the next line or sentence says nothing about this match
+        after = re.split(r"\n|[.!?](?:\s|$)", _SPLIT_AFTER.split(after)[0])[0]
         opt_hdrs = list(_OPT_HDR.finditer(before))
         req_hdrs = list(_REQ_HDR.finditer(before))
         in_opt = bool(opt_hdrs) and (not req_hdrs or opt_hdrs[-1].start() > req_hdrs[-1].start())

@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from urllib.parse import urlparse
 
 from germany_jobs_mcp import __version__
 
 _SIZE_CAP = 5 * 1024 * 1024  # 5 MB
 _TIMEOUT = 20
+_HOST_DELAY = 1.0  # seconds between requests to one host
+_last_request: dict[str, float] = {}
 _USER_AGENT = f"germany-jobs-mcp/{__version__} (+https://github.com/sananakther6642/germany-jobs-mcp)"
 
 # Hosts we are allowed to contact (https only unless noted)
@@ -65,32 +70,75 @@ def _check_path(url: str) -> None:
         raise HttpError(f"blocked path: {parsed.path}", status=None)
 
 
-def fetch(url: str, *, retries: int = 1) -> str:
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not is_allowed_host(newurl) or urlparse(newurl).netloc != urlparse(req.full_url).netloc:
+            raise HttpError(f"redirect to another host refused: {urlparse(newurl).netloc}")
+        _check_path(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(_SafeRedirect)
+
+
+def _cache_file(url: str) -> Path:
+    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "germany-jobs-mcp"
+    return root / hashlib.sha256(url.encode()).hexdigest()
+
+
+def cache_age(url: str) -> int | None:
+    """Seconds since url was cached, or None."""
+    try:
+        return max(0, int(time.time() - _cache_file(url).stat().st_mtime))
+    except OSError:
+        return None
+
+
+def _write_cache(url: str, text: str) -> None:
+    path = _cache_file(url)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass  # the cache is optional
+
+
+def fetch(url: str, *, retries: int = 1, ttl: int = 0, delay: float = _HOST_DELAY) -> str:
     """Fetch url and return decoded text.
 
     Raises HttpError on bad status, oversized response, or blocked host/path.
-    Retries once on 5xx; raises immediately on 429.
+    Retries once on 429 and 5xx. With ttl > 0 the response is cached on disk for that many seconds.
     """
     if not is_allowed_host(url):
         raise HttpError(f"host not in allowlist: {urlparse(url).netloc}")
     _check_path(url)
 
+    age = cache_age(url)
+    if ttl and age is not None and age < ttl:
+        return _cache_file(url).read_text(encoding="utf-8")
+
+    host = urlparse(url).netloc
     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
     attempts = retries + 1
     last_err: Exception | None = None
     for attempt in range(attempts):
+        time.sleep(max(0.0, _last_request.get(host, 0) + delay - time.monotonic()))
+        _last_request[host] = time.monotonic()
         try:
-            with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
+            with _opener.open(req, timeout=_TIMEOUT) as resp:
                 data = resp.read(_SIZE_CAP + 1)
                 if len(data) > _SIZE_CAP:
                     raise HttpError(f"response too large (>{_SIZE_CAP} bytes): {url}")
-                return data.decode("utf-8", errors="replace")
+                text = data.decode("utf-8", errors="replace")
+            if ttl:
+                _write_cache(url, text)
+            return text
         except HttpError:
             raise
         except urllib.error.HTTPError as e:
-            if e.code == 429:
-                raise HttpError(f"rate limited (429): {url}", status=429) from e
-            if e.code >= 500 and attempt < attempts - 1:
+            if (e.code == 429 or e.code >= 500) and attempt < attempts - 1:
                 time.sleep(2**attempt)
                 last_err = e
                 continue
