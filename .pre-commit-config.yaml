@@ -8,3 +8,13 @@ repos:
     hooks:
       - id: ruff-check
       - id: ruff-format
+  # Local only: the patterns file is ignored, so CI cannot run this check.
+  - repo: local
+    hooks:
+      - id: check-private
+        name: check private strings
+        entry: python3 scripts/check_private.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
