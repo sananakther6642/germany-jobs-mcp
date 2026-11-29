@@ -19,5 +19,30 @@ def _title_key(title: str) -> str:
     return " ".join(re.sub(r"\([^)]*\)|[^\w+# ]", " ", (title or "").casefold()).split())
 
 
+_SPELLINGS = {
+    "münchen": "munich",
+    "muenchen": "munich",
+    "köln": "cologne",
+    "koeln": "cologne",
+    "nürnberg": "nuremberg",
+    "nuernberg": "nuremberg",
+    "düsseldorf": "dusseldorf",
+    "duesseldorf": "dusseldorf",
+    "hannover": "hanover",
+}
+_NOT_A_CITY = {"germany", "deutschland", "de", "remote", "hybrid", "office", "on", "site"}
+
+
+def _places(location: str) -> set[str]:
+    """The words naming places, in one spelling."""
+    words = re.findall(r"[^\W\d_]+", (location or "").casefold())
+    return {_SPELLINGS.get(w, w) for w in words} - _NOT_A_CITY
+
+
+def same_city(a: str, b: str) -> bool:
+    """True if both name a common place. An unknown place matches nothing."""
+    return bool(_places(a) & _places(b))
+
+
 def similar_title(a: str, b: str) -> bool:
     return difflib.SequenceMatcher(None, _title_key(a), _title_key(b)).ratio() >= SIMILAR

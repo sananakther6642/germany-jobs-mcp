@@ -23,6 +23,8 @@ class Job:
     years_asked: int | None
     seniority: Literal["senior", "entry", "unknown"]
     permit_phrase: str | None
+    # set by `all`: links to the same job on other sources
+    also_on: list[dict[str, str]] = field(default_factory=list)
     # set by `all` when tracker is configured
     applied: dict | None = None  # {status, applied_date} or None
 

@@ -35,6 +35,7 @@ def test_arbeitnow_tools_over_mcp():
         ("boards", {"search_jobs", "get_job"}),
         ("englishjobs", {"search_jobs"}),
         ("tracker", {"check_applied", "list_applications"}),
+        ("all", {"search_jobs", "get_job"}),
     ],
 )
 def test_each_server_lists_its_tools(name, tools):
