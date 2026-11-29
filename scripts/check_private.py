@@ -38,7 +38,8 @@ def main() -> int:
         working = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
         if hit(name.encode()) or hit(staged) or hit(working):
             found.append(name)
-    if hit(git("log", "--format=%an %ae %B")):
+    # --all covers every branch, tag and stash, not just HEAD.
+    if hit(git("log", "--all", "--format=%an %ae %cn %ce %B")):
         found.append("git log")
 
     for name in found:

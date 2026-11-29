@@ -63,6 +63,49 @@ def test_commit_message_hit_is_found(repo):
     assert "git log" in result.stdout
 
 
+@pytest.mark.parametrize("where", ["branch", "tag", "stash"])
+def test_hit_outside_head_is_found(repo, where):
+    if where == "stash":
+        (repo / "a.txt").write_text("changed\n")
+        git(repo, "stash", "push", "-qm", "about zz-secret")
+    else:
+        git(repo, "checkout", "-q", "-b", "side")
+        git(repo, "commit", "-q", "--allow-empty", "-m", "about zz-secret")
+        if where == "tag":
+            git(repo, "tag", "v0")
+            git(repo, "checkout", "-q", "-")
+            git(repo, "branch", "-q", "-D", "side")
+        else:
+            git(repo, "checkout", "-q", "-")
+    result = run(repo)
+    assert (result.returncode, result.stdout.split()) == (1, ["git", "log"])
+
+
+def test_committer_identity_is_checked(repo):
+    env = {
+        **ENV,
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@example.com",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "zz-secret@example.com",
+    }
+    subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "clean"], cwd=repo, env=env, check=True)
+    result = run(repo)
+    assert (result.returncode, result.stdout.split()) == (1, ["git", "log"])
+
+
+def test_noreply_identity_is_not_a_hit(repo):
+    env = {
+        **ENV,
+        "GIT_AUTHOR_NAME": "Sanan Akther",
+        "GIT_AUTHOR_EMAIL": "58662059+sananakther6642@users.noreply.github.com",
+        "GIT_COMMITTER_NAME": "Sanan Akther",
+        "GIT_COMMITTER_EMAIL": "58662059+sananakther6642@users.noreply.github.com",
+    }
+    subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "clean"], cwd=repo, env=env, check=True)
+    assert run(repo).returncode == 0
+
+
 @pytest.mark.parametrize("content", [None, "", "\n  \n"])
 def test_missing_or_empty_patterns_exit_2(repo, content):
     patterns = repo / "_private_plans" / "personal_strings.txt"
