@@ -1,0 +1,95 @@
+# German-requirement detector.
+# Core patterns ported from jobpilot-ai (MIT, github.com/Hithesh18/jobpilot-ai); see NOTICE.
+# DE_EXTRA merged from find.py (same repo, same author).
+# Fixes: added plain "required/mandatory/essential" patterns and "speak German" pattern
+# to cover the 3 phrases the upstream missed.  Years pattern removed (handled in other.py).
+import re
+
+_RED = re.compile(
+    # --- plain required/mandatory/essential (upstream missed these) ---
+    r"\bgerman\b[^.!?\n]{0,60}\b(?:required|mandatory|essential|a must)\b|"
+    r"\b(?:required|mandatory|essential|a must)\b[^.!?\n]{0,30}\bgerman\b|"
+    # --- "you speak German (and English)" pattern ---
+    r"\b(?:you\s+)?speak\s+german\b|"
+    # --- DE_EXTRA: "gute/fließende Deutsch- und …" construction ---
+    r"(?:gute|guten|gutes|fließende|sichere|exzellente|ausgezeichnete)[rsn]?\s+deutsch-\s*(?:und|sowie|&)|"
+    # --- upstream GERMAN_BODY_RED (years sub-pattern removed) ---
+    r"(?:good|very good|excellent|strong|solid|fluent|business[- ]fluent|proficient|professional|conversational|advanced)\s+(?:written\s+and\s+spoken\s+|command\s+of\s+|knowledge\s+of\s+)?german|"
+    r"german\s*(?:language\s*)?(?:level|skills?|proficiency|fluency)?\s*(?:at\s+)?[:(\-]?\s*(?:b1|b2|c1|c2|fluent|native)\b|"
+    r"verhandlungssicher|flie(?:ß|ss)end(?:e|es|en)?\s+deutsch|deutsch\s*\(?\s*(?:flie(?:ß|ss)end|verhandlungssicher|muttersprach)|"
+    r"(?:gute|gutes|guten|guter|sehr gute|sehr gutes|sehr guten|ausgezeichnete|exzellente|fundierte|sichere|gute bis sehr gute)\s+deutsch|"
+    r"deutsch(?:kenntnisse)?\s*(?:auf\s*|mind\.?\s*|mindestens\s*)?(?:niveau\s*)?\(?\s*(?:b1|b2|c1|c2)\b|"
+    r"\b(?:good|very good|excellent|strong|solid|fluent)\b[^.]{0,50}\bin\s+german\b|"
+    r"\b(?:fluent|fluency|proficient|proficiency)\s+in\s+(?:both\s+)?(?:english\s+(?:and|&)\s+)?german\b|"
+    r"\bgerman\s+(?:and|&)\s+english\s+(?:fluency|skills)?\s*(?:are\s+)?(?:required|mandatory|essential|a must)|"
+    r"(?:kommuniz\w*|kommunikation\w*|sprichst|sprechen|bewegst\s+dich|austausch|verständigen)[^.]{0,60}\b(?:auf|in)\s+deutsch|"
+    r"deutsch\w*[^.]{0,30}\b(?:b1|b2|c1|c2)\b|\b(?:b1|b2|c1|c2)[- ]deutsch|\b(?:b1|b2|c1|c2)[- ]+german\b|"
+    r"\bdeutschkenntnisse\s+(?:erforderlich|zwingend|vorausgesetzt|unabdingbar)\b|"
+    r"\b(?:b1|b2|c1|c2)[- ]?(?:niveau\s+)?(?:ist\s+)?ausreichend|"
+    r"\bsehr\s+gut\s+deutsch|\bdeutsch\w*[^.]{0,40}\b(?:nutzt|sprichst|beherrschst|sprechen)\s+(?:du|sie)\s+(?:flie(?:ß|ss)end|sicher|verhandlungssicher)|"
+    r"\bdeutsch\s+und\s+englisch(?:kenntnisse)?\s+(?:(?:sehr\s+gut|gut|fließend|fliessend|verhandlungssicher)\s+)?in\s+wort\s+und\s+schrift|"
+    r"\bdeutsch\s*\(\s*(?:sehr\s+gut|gut|fließend|fliessend|verhandlungssicher|muttersprach\w*|c1|c2|b2)|"
+    r"\bdeutsch\w*\s+(?:beherrschen|sprechen)\s+sie\s+(?:flie(?:ß|ss)end|sicher|verhandlungssicher)|"
+    r"\b(?:beherrschst|beherrschen|sprichst|sprechen)\s+(?:du\s+|sie\s+)?die\s+deutsche\s+sprache\s+(?:flie(?:ß|ss)end|sicher|verhandlungssicher|sehr\s+gut)|"
+    r"\bdeutsche\s+sprache\s+(?:flie(?:ß|ss)end|verhandlungssicher)|"
+    r"\bdeutsch\w*\s+(?:auf|mit)\s+(?:muttersprachlichem|verhandlungssicherem|sehr\s+gutem|gutem|fließendem|fliessendem|c1|c2|b2)[\s-]*niveau|"
+    r"\bsprichst\s+deutsch\s+(?:fließend|fliessend|sehr\s+gut|gut|verhandlungssicher)|"
+    r"\bdeutsch\w*\s+(?:mind(?:\.|estens)?\s+)?(?:auf\s+)?(?:b2|c1|c2)[\s-]*niveau|"
+    r"\bdeutsch\w*\s+auf\s+verhandlungssicherem\s+niveau\s+sowie|"
+    r"\b(?:flie(?:ß|ss)end\w*|ausgezeichnet\w*|exzellent\w*|sehr\s+gut\w*|verhandlungssicher\w*)\s+(?:\w+\s+){0,4}(?:kommunikations\w*|sprachkenntnisse|kenntnisse)\s+in\s+(?:englisch\s+und\s+deutsch|deutsch\s+und\s+englisch)|"
+    r"\b(?:sehr\s+)?gute\w*\s+(?:sprach)?kenntnisse\s+in\s+(?:deutsch|der\s+deutschen\s+sprache)|"
+    r"\b(?:mindestens\s+|min\.\s*)?deutsch\w*\s+(?:auf|mit)\s+(?:mindestens\s+)?(?:dem\s+)?(?:b1|b2|c1|c2)[\s-]*niveau|"
+    r"\b(?:good|strong|very\s+good|excellent|fluent|solid)\s+(?:\w+\s+){0,3}(?:skills|knowledge|command)\s+in\s+(?:both\s+)?(?:english\s+and\s+german|german\s+and\s+english)\b|"
+    r"deutsch(?:kenntnisse)?\s+in\s+wort\s+und\s+schrift|"
+    r"\bdeutsch(?:kenntnisse)?\s+(?:sind|ist)\s+(?:sehr\s+gut|gut|flie(?:ß|ss)end|verhandlungssicher|erforderlich|zwingend|voraussetzung|unabdingbar)|"
+    r"\bdeutsch(?:\s+und\s+englisch)?\s+(?:sehr\s+gut|gut|flie(?:ß|ss)end|sicher|verhandlungssicher)\s+beherrsch\w*|"
+    r"\bdeutsch\w*[^.!?\n]{0,65}\b(?:mind(?:estens|\.)?\s+)?(?:auf\s+)?(?:b1|b2|c1|c2)[\s-]*niveau",
+    re.I,
+)
+
+_OK = re.compile(
+    r"plus|nice to have|nice-to-have|advantage|bonus|beneficial|optional|not required|helpful|preferred|"
+    r"von vorteil|wünschenswert|wuenschenswert|vorteilhaft|gerne gesehen|ein plus|kein muss|keinesfalls|nicht erforderlich",
+    re.I,
+)
+
+_OPT_HDR = re.compile(
+    r"(?:^|\n)\s*(?:Nice[- ]to[- ]have|Wünschenswert|Von Vorteil|Plus|Bonus|Optional)\s*:?\s*(?:\n|$)", re.I
+)
+_REQ_HDR = re.compile(
+    r"(?:Dein Profil|Das bringst du mit|Was du mitbringst|Anforderungen|Requirements|Must[- ]haves?|Qualifikation|Your profile|What you bring)",
+    re.I,
+)
+_SPLIT_AFTER = re.compile(
+    r"\s(?:Nice[- ]to[- ][Hh]ave|Benefits|Das bieten|Wir bieten|Was wir bieten|Unser Angebot|What we offer|Bonus|Zusätzliche Pluspunkte|Pluspunkte|Darüber hinaus|Außerdem von Vorteil|Folgende Kenntnisse|Folgendes ist|Wünschenswert|Wuenschenswert|Nice to Have)\b|\*\*|\s[Vv]on [Vv]orteil:|(?:[,;]|\s(?:sowie|und|and|as well as))\s*(?:\w+\s+){0,2}(?:Englisch|English)"
+)
+_PREFIX_OK = re.compile(
+    r"(?:von vorteil|wünschenswert|nice[- ]to[- ]have|ein plus|ein \"?plus\"?|plus|bonus|optional|gerne gesehen)\s*(?::|sind|ist|wären|wäre|wären)\s*$",
+    re.I,
+)
+
+
+def german_required(text: str | None) -> str | None:
+    """Return a snippet containing the matched phrase if German is required, else None."""
+    for m in _RED.finditer(text or ""):
+        if "ausreichend" in m.group(0).lower():
+            return (text[max(0, m.start() - 60) : m.end() + 30]).strip()
+        before = text[max(0, m.start() - 160) : m.start()]
+        after = text[m.end() : m.end() + 70]
+        after = _SPLIT_AFTER.split(after)[0]
+        opt_hdrs = list(_OPT_HDR.finditer(before))
+        req_hdrs = list(_REQ_HDR.finditer(before))
+        in_opt = bool(opt_hdrs) and (not req_hdrs or opt_hdrs[-1].start() > req_hdrs[-1].start())
+        inline = list(
+            re.finditer(r"(?:nice[- ]to[- ]have|wünschenswert|von vorteil|pluspunkte|bonus|optional)\s*:", before, re.I)
+        )
+        if (
+            inline
+            and "\n" not in before[inline[-1].end() :]
+            and (not req_hdrs or inline[-1].start() > req_hdrs[-1].start())
+        ):
+            in_opt = True
+        if in_opt or _OK.search(m.group(0) + after) or _PREFIX_OK.search(before[-35:]):
+            continue
+        return (before[-60:] + m.group(0) + after).strip()
+    return None

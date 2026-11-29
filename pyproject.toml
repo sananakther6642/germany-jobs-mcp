@@ -33,6 +33,10 @@ line-length = 120
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+# Regex patterns from upstream are intentionally long
+"src/germany_jobs_mcp/filters/*.py" = ["E501"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["live: tests that call real external services"]

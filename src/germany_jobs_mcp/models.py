@@ -1,0 +1,42 @@
+"""Core data models."""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+from typing import Literal
+
+
+@dataclass
+class Job:
+    id: str  # source:company:key
+    title: str
+    company: str
+    location: str
+    posted: dt.date | None
+    date_origin: Literal["company", "aggregator"]
+    source: str  # boards / arbeitnow / englishjobs
+    url: str
+    ad_language: Literal["en", "de", "unknown"]
+    german_required: bool | None  # None = unknown
+    german_phrase: str | None  # matched phrase, or None
+    years_asked: int | None
+    seniority: Literal["senior", "entry", "unknown"]
+    permit_phrase: str | None
+    # set by `all` when tracker is configured
+    applied: dict | None = None  # {status, applied_date} or None
+
+
+@dataclass
+class SourceFailure:
+    source: str
+    reason: str
+
+
+@dataclass
+class SearchResult:
+    jobs: list[Job] = field(default_factory=list)
+    fetched_count: int = 0
+    dropped: dict[str, int] = field(default_factory=dict)  # filter_name -> count
+    failures: list[SourceFailure] = field(default_factory=list)
+    cache_age_seconds: int | None = None
