@@ -16,11 +16,12 @@ _YEARS = re.compile(r"\b(\d+)\s*(?:\+|(?:-|–|to|bis)\s*(\d+))?\s*(?:years?|yrs
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
 _SENIOR = re.compile(
-    r"\b(?:senior|\bsr\b|lead|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp)\b", re.I
+    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp)\b",
+    re.I,
 )
 
 _INTERN = re.compile(
-    r"\b(?:intern(?:ship)?|working[\s-]student|werkstudent|thesis|abschlussarbeit|masterarbeit|praktik\w*|ausbildung|duales\s+studium)\b",
+    r"\b(?:intern(?:ship)?|working[\s-]student|student(?:ische\w*|\s+(?:helper|assistant|job|worker))|werkstudent|thesis|abschlussarbeit|masterarbeit|praktik\w*|ausbildung|duales\s+studium)\b",
     re.I,
 )
 

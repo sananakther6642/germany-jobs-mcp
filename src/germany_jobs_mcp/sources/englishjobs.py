@@ -1,0 +1,163 @@
+"""englishjobs.de search, through the markdown view its llms.txt documents.
+
+Search only: result links are /clickout/ redirects that robots.txt blocks, so they are returned for the
+user to open and never fetched. Only a snippet of each ad is available.
+"""
+
+import dataclasses
+import datetime as dt
+import logging
+import re
+from typing import Any
+from urllib.parse import quote
+
+from germany_jobs_mcp.http import HttpError, cache_age, fetch
+from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
+from germany_jobs_mcp.sources.common import build_job, rejected
+
+logger = logging.getLogger(__name__)
+
+_BASE = "https://englishjobs.de"
+_PAGE_CAP = 5  # 20 ads per page
+_TTL = 3600
+_RESULT = re.compile(
+    r"^\[### (?P<title>[^\n]+?)\]\((?P<link>/clickout[^)\s]*)\)\s*\n"
+    r"\* (?P<company>[^\n]+)\n\* (?P<city>[^\n]+)\n\* (?P<day>[A-Z][a-z]+ \d{1,2})\n"
+    r"(?:\* [^\n]+\n)*(?P<snippet>.*?)(?=^report problem|^\[### |\Z)",
+    re.M | re.S,
+)
+
+
+def _day(text: str, today: dt.date) -> dt.date | None:
+    """The page gives no year: take the latest such day that is not in the future."""
+    for year in (today.year, today.year - 1):
+        try:
+            day = dt.datetime.strptime(f"{text} {year}", "%B %d %Y").date()
+        except ValueError:
+            continue
+        if day <= today:
+            return day
+    return None
+
+
+def parse(markdown: str, today: dt.date) -> list[dict[str, Any]]:
+    # an empty search lists unrelated "alternative jobs" below this line
+    markdown = markdown.split("No jobs currently available")[0]
+    # blank lines between a result's parts carry no meaning
+    markdown = re.sub(r"\n[ \t]*(?=\n)", "", markdown)
+    return [
+        {
+            "title": m["title"].replace("*", "").strip(),
+            "company": m["company"].replace("*", "").strip(),
+            "city": m["city"].replace("*", "").strip(),
+            "posted": _day(m["day"], today),
+            "link": m["link"],
+            "snippet": m["snippet"].replace("*", "").strip(),
+        }
+        for m in _RESULT.finditer(markdown)
+    ]
+
+
+def _location_ids() -> dict[str, str]:
+    text = fetch(f"{_BASE}/llms.txt", ttl=24 * 3600)
+    section = text.partition("## Allowed Locations")[2].partition("## Allowed Languages")[0]
+    ids: dict[str, str] = {}
+    for slug, name in re.findall(r"^- `([^`]+)` # (.+)$", section, re.M):
+        ids.setdefault(name.strip().casefold(), slug)
+        ids[slug.casefold()] = slug
+    return ids
+
+
+def _path(query: str, location: str) -> str:
+    """Search path for a query and place. Raises ValueError for a search the site cannot express."""
+    query = query.strip().strip(".")
+    location = location.strip().casefold()
+    encoded = quote(query, safe="")
+    if location in ("", "germany", "deutschland"):
+        if not query:
+            raise ValueError("englishjobs needs a query or a city")
+        return f"/jobs/{encoded}"
+    slug = _location_ids().get(location)
+    if not slug:
+        raise ValueError(f"englishjobs does not know the location {location!r}")
+    return f"/in/{quote(slug, safe='()')}" + (f"/{encoded}" if query else "")
+
+
+def _build(row: dict[str, Any]) -> Job:
+    company_slug = re.sub(r"[^\w]+", "-", row["company"].casefold()).strip("-")
+    key = row["link"].split("?")[0].rstrip("/").split("/")[-1]
+    job = build_job(
+        id=f"englishjobs:{company_slug}:{key}",
+        title=row["title"],
+        company=row["company"],
+        location=row["city"],
+        posted=row["posted"],
+        date_origin="aggregator",
+        source="englishjobs",
+        url=_BASE + row["link"],
+        description=row["snippet"],
+    )
+    # a snippet without a requirement does not show that there is none
+    return dataclasses.replace(job, german_required=True if job.german_required else None)
+
+
+def search(
+    query: str = "",
+    location: str = "Germany",
+    days: int = 14,
+    english_only: bool = True,
+    entry_level: bool = True,
+    limit: int = 10,
+) -> SearchResult:
+    """Search englishjobs.de, newest first, stopping once enough jobs passed."""
+    days = max(1, min(days, 60))
+    limit = max(1, min(limit, 50))
+    today = dt.date.today()
+    cutoff = today - dt.timedelta(days=days)
+    result = SearchResult()
+    seen: set[tuple[str, str, str]] = set()
+
+    def fail(reason: str) -> None:
+        result.failures.append(SourceFailure("englishjobs", reason))
+
+    try:
+        path = _path(query, location)
+        for page in range(1, _PAGE_CAP + 1):
+            url = f"{_BASE}{path}?sort=date&format=md&page={page}"
+            body = fetch(url, ttl=_TTL)
+            result.cache_age_seconds = max(result.cache_age_seconds or 0, cache_age(url) or 0)
+            rows = parse(body, today)
+            if not rows:
+                if page == 1 and "sorted by" not in body and "No jobs currently available" not in body:
+                    fail("unrecognised page layout")
+                break
+            result.fetched_count += len(rows)
+            for row in rows:
+                if row["posted"] and row["posted"] < cutoff:
+                    reason = "date"
+                else:
+                    job = _build(row)
+                    identity = (job.title.casefold(), job.company.casefold(), job.location.casefold())
+                    if identity in seen:
+                        continue
+                    seen.add(identity)
+                    # the site has already matched the query against the full ad
+                    reason = rejected(job, row["snippet"], query="", english_only=english_only, entry_level=entry_level)
+                    if not reason:
+                        result.jobs.append(job)
+                        continue
+                result.dropped[reason] = result.dropped.get(reason, 0) + 1
+            oldest = rows[-1]["posted"]
+            if len(result.jobs) >= limit or (oldest and oldest < cutoff):
+                break
+        else:
+            fail(f"page cap {_PAGE_CAP} reached; older ads not checked")
+    except ValueError as e:
+        fail(str(e))
+    except HttpError as e:
+        logger.warning("englishjobs failed: %s", e.status)
+        fail(str(e))
+
+    result.jobs.sort(key=lambda j: j.posted or dt.date.min, reverse=True)
+    del result.jobs[limit:]
+    return result
