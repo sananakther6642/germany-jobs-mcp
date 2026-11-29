@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 from germany_jobs_mcp.filters.other import in_location
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import build_job, html_to_text, rejected
+from germany_jobs_mcp.sources.common import build_job, html_to_text, matches_query, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +76,9 @@ def parse_jobs(
             drop("location")
             continue
         desc = html_to_text(raw.get("description", ""))
+        if not matches_query(raw.get("title", ""), desc, query):
+            drop("query")  # checked first: building a job is the slow part
+            continue
         job = _build(raw, desc)
         if reason := rejected(job, desc, query=query, english_only=english_only, entry_level=entry_level):
             drop(reason)

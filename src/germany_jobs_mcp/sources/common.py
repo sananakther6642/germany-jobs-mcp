@@ -53,10 +53,14 @@ def build_job(
     )
 
 
+def matches_query(title: str, description: str, query: str) -> bool:
+    haystack = f"{title} {description}".lower()
+    return all(word in haystack for word in query.lower().split())
+
+
 def rejected(job: Job, description: str, *, query: str, english_only: bool, entry_level: bool) -> str | None:
     """Name of the filter that drops this job, or None."""
-    haystack = f"{job.title} {description}".lower()
-    if not all(word in haystack for word in query.lower().split()):
+    if not matches_query(job.title, description, query):
         return "query"
     if entry_level and is_entry_level_blocked(job.title, description):
         return "entry_level"

@@ -3,6 +3,7 @@
 # DE_EXTRA merged from find.py (same repo, same author).
 # Fixes: added plain "required/mandatory/essential" patterns and "speak German" pattern
 # to cover the 3 phrases the upstream missed.  Years pattern removed (handled in other.py).
+import functools
 import re
 
 _RED = re.compile(
@@ -69,9 +70,17 @@ _PREFIX_OK = re.compile(
 )
 
 
+# every pattern above contains one of these; most English ads have none, which skips the large pattern
+_ANY = re.compile(r"german|deutsch|verhandlungssicher|ausreichend", re.I)
+
+
+# ponytail: remembers results for the life of the server (about two searches' worth of ad texts)
+@functools.lru_cache(maxsize=20_000)
 def german_required(text: str | None) -> str | None:
     """Return a snippet containing the matched phrase if German is required, else None."""
-    for m in _RED.finditer(text or ""):
+    if not _ANY.search(text or ""):
+        return None
+    for m in _RED.finditer(text):
         if "ausreichend" in m.group(0).lower():
             return (text[max(0, m.start() - 60) : m.end() + 30]).strip()
         before = text[max(0, m.start() - 160) : m.start()]

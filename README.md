@@ -6,6 +6,7 @@ Status: in development.
 
 ```
 germany-jobs-mcp arbeitnow   # stdio MCP server: search_jobs, get_job
+germany-jobs-mcp all         # all three search sources together, duplicates removed
 germany-jobs-mcp boards      # the same tools over company career boards
 germany-jobs-mcp englishjobs # search_jobs over englishjobs.de (snippets only)
 germany-jobs-mcp tracker     # check_applied and list_applications over your own database
@@ -14,7 +15,7 @@ germany-jobs-mcp tracker     # check_applied and list_applications over your own
 ## Tracker
 
 Set `GERMAN_JOBS_TRACKER_DB` to a SQLite file with a table `jobs(id, company, role, job_url, applied_date, status)`.
-It is opened read-only, other columns are never selected, and nothing is sent anywhere by the server.
+`all` also uses it to mark jobs you applied to. It is opened read-only, other columns are never selected, and nothing is sent anywhere by the server.
 Your MCP client does pass tool results to its model.
 
 ## Sources
