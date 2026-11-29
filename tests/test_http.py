@@ -17,7 +17,7 @@ from germany_jobs_mcp.http import HttpError, _SafeRedirect, cache_age, fetch, is
         "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
         "https://api.ashbyhq.com/posting-api/job-board/acme",
         "https://api.lever.co/v0/postings/acme?mode=json",
-        "https://eu.api.lever.co/v0/postings/acme?mode=json",
+        "https://api.eu.lever.co/v0/postings/acme?mode=json",
         "https://acme.recruitee.com/api/offers/",
         "https://acme.jobs.personio.de/xml",
         "https://acme.jobs.personio.com/xml",

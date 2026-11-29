@@ -9,25 +9,16 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
-import html
 import json
 import logging
-import re
 from collections.abc import Iterator
 from typing import Any
 from urllib.parse import urlparse
 
-from germany_jobs_mcp.filters.german import german_required
-from germany_jobs_mcp.filters.other import (
-    ad_language,
-    in_location,
-    is_entry_level_blocked,
-    is_senior,
-    permit_phrase,
-    years_asked,
-)
+from germany_jobs_mcp.filters.other import in_location
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
+from germany_jobs_mcp.sources.common import build_job, html_to_text, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -37,12 +28,6 @@ _TTL = 3600
 _DELAY = 3.0  # the API answered 429 after 14 requests one second apart
 
 
-def _text(markup: str) -> str:
-    """HTML to plain text, keeping line breaks (the German detector reads section headers)."""
-    broken = re.sub(r"</(?:p|li|ul|ol|div|h\d)>|<br\s*/?>", "\n", markup or "")
-    return re.sub(r"[ \t\xa0]+", " ", html.unescape(re.sub(r"<[^>]+>", " ", broken))).strip()
-
-
 def _job_id(raw: dict[str, Any]) -> str:
     parts = raw.get("url", "").rstrip("/").split("/")
     company = parts[-2] if len(parts) >= 2 else raw.get("company_name", "").lower().replace(" ", "-")
@@ -50,24 +35,16 @@ def _job_id(raw: dict[str, Any]) -> str:
 
 
 def _build(raw: dict[str, Any], desc: str) -> Job:
-    title = raw.get("title", "")
-    phrase = german_required(desc)
-    years = years_asked(desc)
-    return Job(
+    return build_job(
         id=_job_id(raw),
-        title=title,
+        title=raw.get("title", ""),
         company=raw.get("company_name", ""),
         location=raw.get("location", ""),
         posted=dt.datetime.fromtimestamp(raw.get("created_at", 0), tz=dt.UTC).date(),
         date_origin="aggregator",
         source="arbeitnow",
         url=raw.get("url", ""),
-        ad_language=ad_language(desc),
-        german_required=bool(phrase) if desc else None,
-        german_phrase=phrase,
-        years_asked=years,
-        seniority="senior" if is_senior(title) else "unknown",
-        permit_phrase=permit_phrase(desc),
+        description=desc,
     )
 
 
@@ -83,7 +60,6 @@ def parse_jobs(
 ) -> list[Job]:
     """Parse Arbeitnow job dicts into Jobs, counting what each filter drops."""
     cutoff = (dt.datetime.now(tz=dt.UTC) - dt.timedelta(days=days)).timestamp()
-    words = query.lower().split()
     dropped = {} if dropped is None else dropped
     jobs: list[Job] = []
 
@@ -99,18 +75,10 @@ def parse_jobs(
         if abroad or not in_location(raw.get("location", ""), location):
             drop("location")
             continue
-        title = raw.get("title", "")
-        desc = _text(raw.get("description", ""))
-        haystack = f"{title} {desc}".lower()
-        if not all(w in haystack for w in words):
-            drop("query")
-            continue
-        if entry_level and is_entry_level_blocked(title, desc):
-            drop("entry_level")
-            continue
+        desc = html_to_text(raw.get("description", ""))
         job = _build(raw, desc)
-        if english_only and (job.ad_language == "de" or job.german_required):
-            drop("english_only")
+        if reason := rejected(job, desc, query=query, english_only=english_only, entry_level=entry_level):
+            drop(reason)
             continue
         jobs.append(job)
     return jobs
@@ -185,6 +153,6 @@ def get_job(job_id: str) -> dict[str, Any]:
         for _, items in _pages():
             for raw in items:
                 if _job_id(raw) == job_id:
-                    desc = _text(raw.get("description", ""))
+                    desc = html_to_text(raw.get("description", ""))
                     return dataclasses.asdict(_build(raw, desc)) | {"description": desc}
     raise ValueError(f"unknown job id: {job_id!r}")
