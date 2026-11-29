@@ -41,12 +41,32 @@ _FOREIGN = re.compile(
 )
 
 
-def in_location(location: str, wanted: str) -> bool:
-    """For "Germany", drop only places known to be abroad; otherwise match the wanted place as a word."""
+_GERMAN_PLACE = re.compile(
+    r"(?<![\w-])(?:germany|deutschland|dach|berlin|hamburg|munich|münchen|muenchen|cologne|köln|koeln|frankfurt|stuttgart|"
+    r"düsseldorf|dusseldorf|duesseldorf|leipzig|dortmund|essen|bremen|dresden|hannover|hanover|nuremberg|nürnberg|duisburg|"
+    r"bochum|wuppertal|bielefeld|bonn|münster|karlsruhe|mannheim|augsburg|wiesbaden|aachen|braunschweig|kiel|chemnitz|"
+    r"magdeburg|freiburg|lübeck|erfurt|mainz|rostock|kassel|potsdam|saarbrücken|oldenburg|osnabrück|heidelberg|darmstadt|"
+    r"regensburg|ingolstadt|würzburg|wolfsburg|göttingen|ulm|heilbronn|jena|konstanz|paderborn|erlangen|fürth|walldorf|"
+    r"garching|montabaur|zweibrücken|ottobrunn|taufkirchen|unterföhring|gilching|oberpfaffenhofen|böblingen|sindelfingen|reutlingen|tübingen|"
+    r"bavaria|bayern|baden-württemberg|hessen|hesse|niedersachsen|lower saxony|nordrhein-westfalen|north rhine-westphalia|"
+    r"rhineland-palatinate|rheinland-pfalz|saxony|sachsen|thuringia|thüringen|brandenburg|schleswig-holstein|saarland|"
+    r"mecklenburg-vorpommern)(?![\w])",
+    re.I,
+)
+
+
+def in_location(location: str, wanted: str, *, strict: bool = False) -> bool:
+    """For "Germany", drop places abroad; otherwise match the wanted place as a word.
+
+    strict is for international employers: a stated location must name a German place. Empty stays unknown.
+    """
     wanted = (wanted or "").strip()
     if not wanted:
         return True
     if wanted.lower() in ("germany", "deutschland"):
+        if strict and (location or "").strip():
+            # "DE" only counts in capitals and after a comma, as in "Berlin, DE"
+            return bool(_GERMAN_PLACE.search(location) or re.search(r",\s*DE\b", location))
         return not _FOREIGN.search(location or "")
     return bool(re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", location or "", re.I))
 

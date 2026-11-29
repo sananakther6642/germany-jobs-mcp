@@ -1,0 +1,333 @@
+# Company career boards searched by the boards server.
+# Found with scripts/check_companies.py on 2026-11-29, then reviewed by hand.
+
+[[company]]
+name = "Agicap"
+ats = "lever"
+slug = "agicap"
+
+[[company]]
+name = "Aleph Alpha"
+ats = "ashby"
+slug = "alephalpha"
+
+[[company]]
+name = "Apex.AI"
+ats = "personio"
+slug = "apexai"
+
+[[company]]
+name = "Applied Intuition"
+ats = "ashby"
+slug = "applied"
+
+[[company]]
+name = "arculus"
+ats = "personio"
+slug = "arculus"
+
+[[company]]
+name = "AURORA"
+ats = "personio"
+slug = "aurora"
+
+[[company]]
+name = "Autonomous Teaming"
+ats = "personio"
+slug = "autonomous-teaming"
+
+[[company]]
+name = "Babbel"
+ats = "ashby"
+slug = "babbel"
+
+[[company]]
+name = "Billie"
+ats = "ashby"
+slug = "billie"
+
+[[company]]
+name = "Blickfeld"
+ats = "personio"
+slug = "blickfeld"
+
+[[company]]
+name = "Camunda"
+ats = "ashby"
+slug = "camunda"
+
+[[company]]
+name = "Celonis"
+ats = "greenhouse"
+slug = "celonis"
+
+[[company]]
+name = "Contabo"
+ats = "personio"
+slug = "contabo"
+
+[[company]]
+name = "Contentful"
+ats = "greenhouse"
+slug = "contentful"
+
+[[company]]
+name = "DataGuard"
+ats = "ashby"
+slug = "dataguard"
+
+[[company]]
+name = "DeepL"
+ats = "ashby"
+slug = "deepl"
+
+[[company]]
+name = "driveblocks"
+ats = "personio"
+slug = "driveblocks"
+
+[[company]]
+name = "EGYM"
+ats = "ashby"
+slug = "egym"
+
+[[company]]
+name = "emnify"
+ats = "greenhouse"
+slug = "emnify"
+
+[[company]]
+name = "Enpal"
+ats = "ashby"
+slug = "enpal"
+
+[[company]]
+name = "envelio"
+ats = "personio"
+slug = "envelio"
+
+[[company]]
+name = "Flix"
+ats = "greenhouse"
+slug = "flix"
+
+[[company]]
+name = "Forto"
+ats = "ashby"
+slug = "forto"
+
+[[company]]
+name = "GetYourGuide"
+ats = "ashby"
+slug = "getyourguide"
+
+[[company]]
+name = "gridX"
+ats = "personio"
+slug = "gridx"
+
+[[company]]
+name = "HelloFresh"
+ats = "greenhouse"
+slug = "hellofresh"
+
+[[company]]
+name = "Helsing"
+ats = "greenhouse"
+slug = "helsing"
+
+[[company]]
+name = "HiveMQ"
+ats = "ashby"
+slug = "hivemq"
+
+[[company]]
+name = "Holidu"
+ats = "ashby"
+slug = "holidu"
+
+[[company]]
+name = "idealworks"
+ats = "personio"
+slug = "idealworks"
+
+[[company]]
+name = "InnoGames"
+ats = "lever"
+slug = "innogames"
+host = "eu"
+
+[[company]]
+name = "Instagrid"
+ats = "recruitee"
+slug = "instagrid"
+
+[[company]]
+name = "IONOS"
+ats = "greenhouse"
+slug = "ionos"
+
+[[company]]
+name = "Isar Aerospace SE"
+ats = "greenhouse"
+slug = "isaraerospace"
+
+[[company]]
+name = "itemis"
+ats = "personio"
+slug = "itemis"
+
+[[company]]
+name = "Jedox"
+ats = "personio"
+slug = "jedox"
+
+[[company]]
+name = "JetBrains"
+ats = "greenhouse"
+slug = "jetbrains"
+
+[[company]]
+name = "kiutra"
+ats = "personio"
+slug = "kiutra"
+
+[[company]]
+name = "KONUX"
+ats = "greenhouse"
+slug = "konux"
+
+[[company]]
+name = "limehome"
+ats = "recruitee"
+slug = "limehome"
+
+[[company]]
+name = "Magazino"
+ats = "personio"
+slug = "magazino"
+
+[[company]]
+name = "Marvel Fusion"
+ats = "greenhouse"
+slug = "marvelfusion"
+
+[[company]]
+name = "MBition"
+ats = "personio"
+slug = "mbition"
+
+[[company]]
+name = "Merantix"
+ats = "personio"
+slug = "merantix"
+
+[[company]]
+name = "MOIA"
+ats = "greenhouse"
+slug = "moia"
+
+[[company]]
+name = "Moss"
+ats = "ashby"
+slug = "moss"
+
+[[company]]
+name = "n8n"
+ats = "ashby"
+slug = "n8n"
+
+[[company]]
+name = "Orbem"
+ats = "ashby"
+slug = "orbem"
+
+[[company]]
+name = "OroraTech"
+ats = "personio"
+slug = "ororatech"
+
+[[company]]
+name = "ottonova"
+ats = "personio"
+slug = "ottonova"
+
+[[company]]
+name = "Parloa"
+ats = "ashby"
+slug = "parloa"
+
+[[company]]
+name = "Pliant"
+ats = "ashby"
+slug = "pliant"
+
+[[company]]
+name = "Raisin"
+ats = "greenhouse"
+slug = "raisin"
+
+[[company]]
+name = "RobCo"
+ats = "ashby"
+slug = "robco"
+
+[[company]]
+name = "Sereact"
+ats = "ashby"
+slug = "sereact"
+
+[[company]]
+name = "Snyk"
+ats = "ashby"
+slug = "snyk"
+
+[[company]]
+name = "Sonatus"
+ats = "greenhouse"
+slug = "sonatus"
+
+[[company]]
+name = "Staffbase"
+ats = "greenhouse"
+slug = "staffbase"
+
+[[company]]
+name = "Statista"
+ats = "ashby"
+slug = "statista"
+
+[[company]]
+name = "SumUp"
+ats = "greenhouse"
+slug = "sumup"
+
+[[company]]
+name = "Terra Quantum"
+ats = "greenhouse"
+slug = "terraquantum"
+
+[[company]]
+name = "trivago"
+ats = "greenhouse"
+slug = "trivago"
+
+[[company]]
+name = "TWAICE"
+ats = "personio"
+slug = "twaice"
+
+[[company]]
+name = "United Nations University"
+ats = "recruitee"
+slug = "unu"
+
+[[company]]
+name = "Wandelbots"
+ats = "personio"
+slug = "wandelbots"
+
+[[company]]
+name = "Wooga"
+ats = "greenhouse"
+slug = "wooga"

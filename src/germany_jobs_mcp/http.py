@@ -24,7 +24,7 @@ _ALLOWED_HOSTS: set[str] = {
     "boards-api.greenhouse.io",
     "api.ashbyhq.com",
     "api.lever.co",
-    "eu.api.lever.co",
+    "api.eu.lever.co",
     "englishjobs.de",
 }
 # Wildcard suffixes: any subdomain of these is allowed
@@ -105,7 +105,7 @@ def _write_cache(url: str, text: str) -> None:
         pass  # the cache is optional
 
 
-def fetch(url: str, *, retries: int = 1, ttl: int = 0, delay: float = _HOST_DELAY) -> str:
+def fetch(url: str, *, retries: int = 1, ttl: int = 0, delay: float = _HOST_DELAY, max_bytes: int = _SIZE_CAP) -> str:
     """Fetch url and return decoded text.
 
     Raises HttpError on bad status, oversized response, or blocked host/path.
@@ -128,9 +128,9 @@ def fetch(url: str, *, retries: int = 1, ttl: int = 0, delay: float = _HOST_DELA
         _last_request[host] = time.monotonic()
         try:
             with _opener.open(req, timeout=_TIMEOUT) as resp:
-                data = resp.read(_SIZE_CAP + 1)
-                if len(data) > _SIZE_CAP:
-                    raise HttpError(f"response too large (>{_SIZE_CAP} bytes): {url}")
+                data = resp.read(max_bytes + 1)
+                if len(data) > max_bytes:
+                    raise HttpError(f"response too large (>{max_bytes} bytes): {url}")
                 text = data.decode("utf-8", errors="replace")
             if ttl:
                 _write_cache(url, text)
