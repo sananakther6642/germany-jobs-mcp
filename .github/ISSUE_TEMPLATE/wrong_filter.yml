@@ -1,0 +1,21 @@
+name: Wrong filter result
+description: A job was kept or dropped, or flagged for German, incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: The sentence that caused it
+      description: Quote only the sentence needed, with names and contact details removed.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Filter
+      options: [German requirement, ad language, years of experience, seniority, location, other]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What the result should have been
+    validations:
+      required: true

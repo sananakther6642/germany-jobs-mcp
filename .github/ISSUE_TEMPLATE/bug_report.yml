@@ -1,0 +1,21 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove personal details. Report security problems privately, as described in SECURITY.md.
+  - type: textarea
+    attributes:
+      label: What happened
+      description: Include the tool, its arguments, and the failures listed in the response.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version, Python version and operating system
