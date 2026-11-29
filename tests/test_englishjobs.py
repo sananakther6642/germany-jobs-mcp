@@ -1,0 +1,127 @@
+"""Tests for the englishjobs.de source (synthetic markdown, no network)."""
+
+import datetime as dt
+from unittest.mock import patch
+
+import pytest
+
+from germany_jobs_mcp.http import HttpError, fetch
+from germany_jobs_mcp.sources import englishjobs
+
+TODAY = dt.date.today()
+LLMS = "## Allowed Locations\nCities:\n- `muenchen` # Munich\n- `koeln` # Cologne\n\n## Allowed Languages\n- `german`\n"
+
+
+def block(key, title="Python *Developer*", day=TODAY, extra="", snippet="We are looking for a developer."):
+    return (
+        f"[### {title}](/clickout/{key}?ql=q&sig=abc)\n\n* Acme *Tools* GmbH\n* Ulm\n* {day:%B} {day.day}\n{extra}\n"
+        f"{snippet}\n\nreport problem\n\n"
+    )
+
+
+def page(*blocks):
+    return "# 3 python jobs\n\nsorted by: newest\n\n" + "".join(blocks)
+
+
+def serve(*pages, urls=None):
+    def fake(url, **kw):
+        if url.endswith("llms.txt"):
+            return LLMS
+        if urls is not None:
+            urls.append(url)
+        n = int(url.rsplit("=", 1)[1])
+        return pages[n - 1] if n <= len(pages) else page()
+
+    return patch.object(englishjobs, "fetch", fake)
+
+
+def test_parses_a_result():
+    with serve(page(block("a1b2", extra="* part-time\n"))):
+        (job,) = englishjobs.search("python", entry_level=False).jobs
+    assert job.id == "englishjobs:acme-tools-gmbh:a1b2"
+    assert job.title == "Python Developer"
+    assert job.company == "Acme Tools GmbH"
+    assert job.location == "Ulm"
+    assert job.posted == TODAY
+    assert job.date_origin == "aggregator"
+    assert job.url == "https://englishjobs.de/clickout/a1b2?ql=q&sig=abc"
+    assert job.german_required is None  # a snippet that says nothing proves nothing
+    assert job.years_asked is None
+
+
+def test_requirement_in_snippet_is_flagged():
+    snippet = "Fluent German is required. 5+ years of experience."
+    with serve(page(block("a1", snippet=snippet))):
+        (job,) = englishjobs.search("python", english_only=False, entry_level=False).jobs
+    assert job.german_required is True
+    assert job.years_asked == 5
+
+
+def test_date_in_the_future_belongs_to_last_year():
+    tomorrow = TODAY + dt.timedelta(days=1)
+    rows = englishjobs.parse(page(block("a1", day=tomorrow)), TODAY)
+    assert rows[0]["posted"].year == tomorrow.year - 1
+
+
+def test_alternative_jobs_are_not_results():
+    body = "# x jobs\n\nNo jobs currently available\n\nAlternative jobs in Germany\n\n" + block("a1")
+    assert englishjobs.parse(body, TODAY) == []
+
+
+def test_filters_old_and_senior():
+    old = TODAY - dt.timedelta(days=30)
+    with serve(page(block("a1", title="Senior Developer"), block("a2"), block("a3", title="Tester", day=old))):
+        result = englishjobs.search("python")
+    assert [j.id.split(":")[-1] for j in result.jobs] == ["a2"]
+    assert result.dropped == {"entry_level": 1, "date": 1}
+    assert result.fetched_count == 3
+
+
+def test_repeated_ad_is_kept_once():
+    with serve(page(block("a1"), block("a2"))):
+        assert len(englishjobs.search("python").jobs) == 1
+
+
+@pytest.mark.parametrize(
+    "query,location,path",
+    [
+        ("c++ developer", "Germany", "/jobs/c%2B%2B%20developer?"),
+        ("a/b", "", "/jobs/a%2Fb?"),
+        ("python", "Munich", "/in/muenchen/python?"),
+        ("", "Cologne", "/in/koeln?"),
+        ("python", "koeln", "/in/koeln/python?"),
+    ],
+)
+def test_urls(query, location, path):
+    urls = []
+    with serve(page(), urls=urls):
+        englishjobs.search(query, location)
+    assert path in urls[0]
+    assert "format=md" in urls[0]
+
+
+@pytest.mark.parametrize("query,location,word", [("", "Germany", "query"), ("python", "Atlantis", "location")])
+def test_unsupported_search_is_reported(query, location, word):
+    urls = []
+    with serve(page(), urls=urls):
+        result = englishjobs.search(query, location)
+    assert urls == []
+    assert word in result.failures[0].reason
+
+
+def test_failure_is_reported():
+    with patch.object(englishjobs, "fetch", side_effect=HttpError("boom")):
+        assert englishjobs.search("python").failures[0].source == "englishjobs"
+
+
+def test_changed_page_is_reported_not_empty():
+    with serve("<html>new design</html>"):
+        assert "layout" in englishjobs.search("python").failures[0].reason
+
+
+@pytest.mark.parametrize(
+    "path", ["clickout/1", "clickout_alt/1", "subredirect/1", "clickredirect/1", "inboud/1", "_debug/1", "_verify/1"]
+)
+def test_paths_blocked_by_robots_are_never_fetched(path):
+    with pytest.raises(HttpError, match="blocked path"):
+        fetch(f"https://englishjobs.de/{path}")

@@ -58,6 +58,8 @@ def test_years_asked(text, expected):
         "Principal Engineer",
         "Head of Engineering",
         "Staff Engineer",
+        "Client Management Team Leader",
+        "Teamleiter Entwicklung",
         "Vice President of Engineering",
         "VP Product",
         "Engineering Director",
@@ -93,6 +95,9 @@ def test_is_senior_false(title):
         ("Software Engineer", "", False),
         ("Junior Software Engineer", "", False),
         ("Senior Software Engineer", "", True),
+        ("Student Helper AI test", "", True),
+        ("Studentische Hilfskraft", "", True),
+        ("Student Management System Developer", "", False),
     ],
 )
 def test_is_entry_level_blocked(title, desc, expected):

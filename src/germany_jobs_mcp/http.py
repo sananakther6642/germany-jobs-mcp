@@ -41,6 +41,10 @@ _BLOCKED_PATHS: dict[str, tuple[str, ...]] = {
         "/clickout_alt/",
         "/subredirect/",
         "/clickredirect/",
+        "/inboud/",
+        "/_debug/",
+        "/_verify/",
+        "/_session_verify/",
     ),
 }
 
