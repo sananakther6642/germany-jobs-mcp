@@ -40,6 +40,13 @@ def _deduplicate(jobs: list[Job]) -> list[Job]:
     return kept
 
 
+def _drop_rejected(jobs: list[Job], rejects: list[Job]) -> list[Job]:
+    """Remove englishjobs copies of ads whose full text elsewhere failed the German filter."""
+    return [
+        job for job in jobs if job.source != "englishjobs" or not any(_is_duplicate(job, reject) for reject in rejects)
+    ]
+
+
 def _mark_applied(jobs: list[Job]) -> None:
     rows = tracker.applications()
     for job in jobs:
@@ -61,16 +68,19 @@ def search(
     """One search over boards, arbeitnow and englishjobs, newest first."""
     limit = max(1, min(limit, _MOST))
     args = (query, location, days, english_only, entry_level)
+    rejects: list[Job] = []
+    full_text = {"german_rejects": rejects}
     # order is the order of preference between duplicates
-    sources = [("boards", boards.search, _MOST), ("arbeitnow", arbeitnow.search, _MOST)]
-    sources.append(("englishjobs", englishjobs.search, limit))
+    sources = [
+        ("boards", boards.search, _MOST, full_text),
+        ("arbeitnow", arbeitnow.search, _MOST, full_text),
+        ("englishjobs", englishjobs.search, limit, {}),
+    ]
 
     result = SearchResult()
     found: list[Job] = []
-    # ponytail: each source filters before dedupe, so an ad dropped for German in full text can still
-    # appear from englishjobs, whose snippet does not show it. Fix: dedupe against unfiltered results.
     with ThreadPoolExecutor(max_workers=len(sources)) as pool:
-        futures = [(name, pool.submit(run, *args, most)) for name, run, most in sources]
+        futures = [(name, pool.submit(run, *args, most, **extra)) for name, run, most, extra in sources]
         for name, future in futures:
             try:
                 part = future.result()
@@ -87,6 +97,10 @@ def search(
                 result.cache_age_seconds = max(result.cache_age_seconds or 0, part.cache_age_seconds)
 
     _englishjobs_seen.update({j.id: j for j in found if j.source == "englishjobs"})
+    kept = _drop_rejected(found, rejects)
+    if len(kept) < len(found):
+        result.dropped["english_only"] = result.dropped.get("english_only", 0) + len(found) - len(kept)
+        found = kept
     jobs = _deduplicate(found)
     if len(found) > len(jobs):
         result.dropped["duplicate"] = len(found) - len(jobs)
