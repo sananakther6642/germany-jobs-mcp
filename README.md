@@ -100,14 +100,38 @@ For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--
 - **Company boards cover only the [listed companies](src/germany_jobs_mcp/companies.toml).** For employers that do
   not use Personio, a job in a small town with no country name can be missed.
 - **Elsewhere the location filter drops only places it knows are abroad**, so an unlisted foreign town can pass.
-- **The German detector makes mistakes.** Read the ad before relying on the flag.
+- **The German detector makes mistakes** (see the scores below). Read the ad before relying on the flag.
 - Ad text is written by third parties. The tools tell the model to treat it as data, not instructions, which lowers
   the risk of prompt injection but does not remove it.
 
 ## How good is the German detector?
 
-Not measured yet. The method is fixed: 120 ads sampled at random, labelled by hand under a
-[written rule](docs/labelling_rule.md) without seeing the detector's answer, 40 used for tuning and 80 scored once.
+Measured on 80 ads that played no part in tuning, scored once on 2026-11-30 with the detector at commit `c6fd068`.
+
+| | Ad requires German | Ad does not |
+|---|---|---|
+| **Flagged** | 33 | 0 |
+| **Not flagged** | 3 | 36 |
+
+| Measure | Result | 95% interval |
+|---|---|---|
+| Precision: flagged ads that really require German | 1.00 (33 of 33) | 0.90 to 1.00 |
+| Recall: requiring ads that were flagged | 0.92 (33 of 36) | 0.78 to 0.97 |
+
+A further 8 ads were labelled "unclear" and are left out of both measures.
+
+**Method:** 120 ads were drawn at random with a fixed seed from the company boards and Arbeitnow (80 written in
+English, 40 in German, at most 3 per company), and split into 40 for tuning and 80 unseen before labelling. They were
+labelled by hand under a [written rule](docs/labelling_rule.md) without seeing the detector's answer.
+
+**Limits**
+- The sample is small, so read the intervals (Wilson), not only the point values.
+- One person labelled, so the labels have not been cross-checked.
+- The mix of English and German ads was fixed in advance, so it need not match what a search returns.
+- englishjobs was not sampled. The scores do not apply to its snippets.
+- One detector fix made before sampling was prompted by live Arbeitnow ads, some of which may be in the sample.
+- One tuning label was corrected after the detector's disagreement pointed to a slip. No unseen label was changed.
+- The ad texts are not published, so others cannot rerun the same sample.
 
 ## Sources and their terms
 

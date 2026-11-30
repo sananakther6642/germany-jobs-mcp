@@ -57,5 +57,6 @@ text collected for the evaluation stays outside version control.
 using the detector. `scripts/label.py` shows one ad at a time and no detector output. `scripts/evaluate.py` scores
 the 40 tuning ads with their disagreements; `--test` scores the other 80 with counts only and records each run.
 
-Limits to keep in mind: a small sample, one labeller, and a detector change made before sampling that was prompted by
-live ads which may be in the sample.
+The results and their limits are in the [README](../README.md#how-good-is-the-german-detector). They describe the
+detector at commit `c6fd068`. If the detector changes, the unseen ads are no longer unseen for the new version, and
+any new score must say so.
