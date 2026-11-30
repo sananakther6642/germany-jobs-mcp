@@ -16,7 +16,7 @@ _YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2}))?\s*(?:ye
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
 _SENIOR = re.compile(
-    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp)\b",
+    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer)\b",
     re.I,
 )
 

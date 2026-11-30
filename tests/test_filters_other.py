@@ -63,6 +63,8 @@ def test_years_asked(text, expected):
         "Vice President of Engineering",
         "VP Product",
         "Engineering Director",
+        "Chief Information Security Officer (CISO)",
+        "Chief Executive Officer",
     ],
 )
 def test_is_senior_true(title):
@@ -76,6 +78,8 @@ def test_is_senior_true(title):
         "Junior Software Engineer",
         "Graduate Engineer",
         "Test Automation Engineer",
+        "Police Officer",
+        "Junior Compliance Officer",
     ],
 )
 def test_is_senior_false(title):

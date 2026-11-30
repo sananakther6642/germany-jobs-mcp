@@ -16,6 +16,9 @@ _RED = re.compile(
     r"\b(?:hervorragende|herausragende|perfekte|verhandlungssichere)[rsn]?\s+deutsch|"
     r"\bdeutsch\w*[^.!?\n]{0,40}\b(?:muttersprach\w*[- ]?niveau|ein\s+muss)\b|"
     r"\b(?:sicher|flie(?:ß|ss)end)\b[^.!?\n]{0,60}\bauf\s+deutsch\b|"
+    # --- German named as the language of the work ---
+    r"\b(?:calls|conversations|outreach)\s+(?:(?:happen|are\s+held|are\s+conducted|are)\s+)?in\s+german(?![\w-]|\s*(?:/|or\b))|"
+    r"\bgerman\b[^.!?\n]{0,60}\benglish\b[^.!?\n]{0,40}\bneed\s+both\b|"
     # --- "you speak German (and English)" pattern ---
     r"\b(?:you\s+)?speak\s+german\b|"
     # --- DE_EXTRA: "gute/fließende Deutsch- und …" construction ---
@@ -76,6 +79,10 @@ _PREFIX_OK = re.compile(
 )
 
 
+# a title like "Engineer - German Speaking"; "Non-German speaking" and "Dutch or German speaking" are not demands
+_TITLE = re.compile(r"(?<!non-)(?<!non )(?<!or )\bgerman[- ]speak(?:ing|er)s?\b", re.I)
+
+
 # every pattern above contains one of these; most English ads have none, which skips the large pattern
 _ANY = re.compile(r"german|deutsch|verhandlungssicher|ausreichend", re.I)
 
@@ -114,3 +121,9 @@ def german_required(text: str | None) -> str | None:
             continue
         return (before[-60:] + m.group(0) + after).strip()
     return None
+
+
+def title_requires_german(title: str) -> str | None:
+    """Return the matched phrase if the job title asks for a German speaker, else None."""
+    m = _TITLE.search(title or "")
+    return m.group(0) if m and not _OK.search(title) else None
