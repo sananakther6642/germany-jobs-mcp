@@ -59,4 +59,5 @@ the 40 tuning ads with their disagreements; `--test` scores the other 80 with co
 
 The results and their limits are in the [README](../README.md#how-good-is-the-german-detector). They describe the
 detector at commit `c6fd068`. If the detector changes, the unseen ads are no longer unseen for the new version, and
-any new score must say so.
+any new score must say so. They were scored a second time at `7c2cec6`, after two patterns were added for wording seen
+on live ads; the counts did not change.

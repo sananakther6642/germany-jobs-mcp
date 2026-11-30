@@ -1,8 +1,17 @@
 # Changelog
 
-## 0.1.1 (2026-11-30)
+## 0.1.2 (2026-11-30)
 
 First release on PyPI.
+
+### Fixed
+- Ads saying that calls, conversations or outreach are in German are flagged as requiring German.
+- Titles naming a German speaker, such as "German-speaking", are flagged as requiring German.
+- "Chief ... Officer" titles count as senior, so the entry-level filter drops them.
+
+## 0.1.1 (2026-11-30)
+
+Published to TestPyPI only.
 
 ### Fixed
 - Certificates are checked against the operating system's trust store. Under some Python builds, company boards on
