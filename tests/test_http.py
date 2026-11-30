@@ -1,12 +1,14 @@
 """Tests for the HTTP helper (no network — monkey-patches urllib)."""
 
+import ssl
 import urllib.error
 import urllib.request
 from unittest.mock import MagicMock, patch
 
 import pytest
+import truststore
 
-from germany_jobs_mcp.http import HttpError, _SafeRedirect, cache_age, fetch, is_allowed_host
+from germany_jobs_mcp.http import HttpError, _opener, _SafeRedirect, cache_age, fetch, is_allowed_host
 
 
 # --- allowed-host list ---
@@ -113,3 +115,11 @@ def test_cache_avoids_second_request(tmp_path, monkeypatch):
         assert fetch(url, ttl=60) == fetch(url, ttl=60) == "hello"
     assert opened.call_count == 1
     assert cache_age(url) >= 0
+
+
+def test_certificates_are_checked_against_the_system_trust_store():
+    (handler,) = [h for h in _opener.handlers if isinstance(h, urllib.request.HTTPSHandler)]
+    context = handler._context
+    assert isinstance(context, truststore.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True

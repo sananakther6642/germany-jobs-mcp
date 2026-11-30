@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
+
+import truststore
 
 from germany_jobs_mcp import __version__
 
@@ -82,7 +85,9 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_opener = urllib.request.build_opener(_SafeRedirect)
+# the operating system's trust store: some Python builds read a CA bundle that lacks newer roots
+_tls = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+_opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=_tls), _SafeRedirect)
 
 
 def _cache_file(url: str) -> Path:

@@ -253,11 +253,12 @@ wheels = [
 
 [[package]]
 name = "germany-jobs-mcp"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
     { name = "mcp" },
     { name = "pydantic" },
+    { name = "truststore" },
 ]
 
 [package.dev-dependencies]
@@ -271,6 +272,7 @@ dev = [
 requires-dist = [
     { name = "mcp", specifier = ">=2,<3" },
     { name = "pydantic", specifier = ">=2.12" },
+    { name = "truststore", specifier = ">=0.10" },
 ]
 
 [package.metadata.requires-dev]
