@@ -106,7 +106,7 @@ For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--
 
 ## How good is the German detector?
 
-Measured on 80 ads that played no part in tuning, scored once on 2026-11-30 with the detector at commit `c6fd068`. A later change for 0.1.0, which guards against hostile text, gave
+Measured on 80 ads that played no part in tuning, scored once on 2026-11-30 with the detector at commit `c6fd068`. A later change before release, which guards against hostile text, gave
 the same flag on all 120 sampled ads.
 
 | | Ad requires German | Ad does not |

@@ -1,6 +1,16 @@
 # Changelog
 
+## 0.1.1 (2026-11-30)
+
+First release on PyPI.
+
+### Fixed
+- Certificates are checked against the operating system's trust store. Under some Python builds, company boards on
+  Recruitee failed with a certificate error.
+
 ## 0.1.0 (2026-11-30)
+
+Published to TestPyPI only.
 
 ### Added
 - `all`, `boards`, `arbeitnow`, `englishjobs` and `tracker` MCP servers
