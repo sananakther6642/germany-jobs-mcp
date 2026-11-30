@@ -80,12 +80,17 @@ _PREFIX_OK = re.compile(
 _ANY = re.compile(r"german|deutsch|verhandlungssicher|ausreichend", re.I)
 
 
+# long whitespace runs make the pattern's adjacent \\s* backtrack for minutes
+_GAP = re.compile(r"\s{8,}")
+
+
 # ponytail: remembers results for the life of the server (about two searches' worth of ad texts)
 @functools.lru_cache(maxsize=20_000)
 def german_required(text: str | None) -> str | None:
     """Return a snippet containing the matched phrase if German is required, else None."""
     if not _ANY.search(text or ""):
         return None
+    text = _GAP.sub(lambda gap: "\n\n" if "\n" in gap[0] else " ", text)
     for m in _RED.finditer(text):
         if "ausreichend" in m.group(0).lower():
             return (text[max(0, m.start() - 60) : m.end() + 30]).strip()

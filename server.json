@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sananakther6642/germany-jobs-mcp",
+  "title": "Germany Jobs",
+  "description": "Recent jobs in Germany, filtered for English-friendly and entry-level roles",
+  "repository": {
+    "url": "https://github.com/sananakther6642/germany-jobs-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "germany-jobs-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "all"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "GERMAN_JOBS_TRACKER_DB",
+          "description": "Optional path to a SQLite application tracker, opened read-only",
+          "isRequired": false,
+          "format": "filepath"
+        }
+      ]
+    }
+  ]
+}
