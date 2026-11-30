@@ -180,3 +180,10 @@ def test_personio_ad_missing_in_english_uses_the_default_feed():
     with patch.object(boards, "fetch", fetch):
         (job,) = boards.fetch_board(company("personio"))
     assert "join our team" in job["description"]
+
+
+def test_german_rejects_are_handed_back():
+    rejects = []
+    with patch.object(boards, "fetch", fake_fetch):
+        boards.search(entry_level=False, companies=COMPANIES, german_rejects=rejects)
+    assert sorted(j.id for j in rejects) == ["boards:acme-greenhouse:1", "boards:acme-lever:l1"]

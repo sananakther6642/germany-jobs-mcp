@@ -1,25 +1,162 @@
 # germany-jobs-mcp
 
-An MCP server for finding recent jobs in Germany.
+MCP servers that let an assistant search recent jobs in Germany, filtered for English-friendly and entry-level roles.
 
-Status: in development.
+Searching job sites by hand, or with one-off scripts, gives uneven results. Each search server here returns the same
+fields for every source, says what its filters dropped, and says what it could not check.
+
+Status: in development. Not yet on PyPI.
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer. Run straight from GitHub:
 
 ```
-germany-jobs-mcp arbeitnow   # stdio MCP server: search_jobs, get_job
-germany-jobs-mcp all         # all three search sources together, duplicates removed
-germany-jobs-mcp boards      # the same tools over company career boards
-germany-jobs-mcp englishjobs # search_jobs over englishjobs.de (snippets only)
-germany-jobs-mcp tracker     # check_applied and list_applications over your own database
+uvx --from git+https://github.com/sananakther6642/germany-jobs-mcp germany-jobs-mcp --help
 ```
 
-## Tracker
+### Claude Code
 
-Set `GERMAN_JOBS_TRACKER_DB` to a SQLite file with a table `jobs(id, company, role, job_url, applied_date, status)`.
-`all` also uses it to mark jobs you applied to. It is opened read-only, other columns are never selected, and nothing is sent anywhere by the server.
-Your MCP client does pass tool results to its model.
+```
+claude mcp add germany-jobs -- uvx --from git+https://github.com/sananakther6642/germany-jobs-mcp germany-jobs-mcp all
+```
 
-## Sources
+### Claude Desktop
 
-- Job listings from [Arbeitnow](https://www.arbeitnow.com), through its free job board API. Every result links back to the Arbeitnow page.
-- Company career boards on Greenhouse, Ashby, Lever, Recruitee and Personio, for the companies in [companies.toml](src/germany_jobs_mcp/companies.toml).
-- [englishjobs.de](https://englishjobs.de), through the markdown view its `llms.txt` documents. Result links are returned for you to open and are never fetched.
+Add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "germany-jobs": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/sananakther6642/germany-jobs-mcp", "germany-jobs-mcp", "all"]
+    }
+  }
+}
+```
+
+Then ask, for example: "Find entry-level English software jobs in Germany posted this week."
+
+## Servers
+
+Each command is a stdio MCP server. `all` is the one most people want.
+
+| Command | Searches | Tools |
+|---|---|---|
+| `germany-jobs-mcp all` | the three below, duplicates removed | `search_jobs`, `get_job` |
+| `germany-jobs-mcp boards` | company career boards | `search_jobs`, `get_job` |
+| `germany-jobs-mcp arbeitnow` | Arbeitnow | `search_jobs`, `get_job` |
+| `germany-jobs-mcp englishjobs` | englishjobs.de | `search_jobs` |
+| `germany-jobs-mcp tracker` | your own application database | `check_applied`, `list_applications` |
+
+```mermaid
+flowchart LR
+    client[MCP client] --> all
+    all --> boards & arbeitnow & englishjobs
+    boards & arbeitnow & englishjobs --> filters[filters]
+    filters --> dedupe[remove duplicates]
+    tracker[(your tracker, read-only)] -.-> dedupe
+    dedupe --> client
+```
+
+## search_jobs
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `query` | `""` | every word must appear in the title or text (englishjobs does its own matching) |
+| `location` | `"Germany"` | Germany, or a city |
+| `days` | `14` | 1 to 60 |
+| `english_only` | `true` | drop ads written in German or requiring German |
+| `entry_level` | `true` | drop senior, lead and management titles, internships, student and thesis posts, and ads asking 3 or more years |
+| `limit` | `25` (`10` for englishjobs) | 1 to 50 |
+
+Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
+language, `german_required` with the matched phrase, years asked, seniority and any work-permit phrase. Unknown
+values are `null` or `"unknown"`, and such jobs are kept.
+
+The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
+**A failure does not mean there are no jobs.**
+
+## Tracker (optional)
+
+Set `GERMAN_JOBS_TRACKER_DB` to a SQLite file with a table
+`jobs(id, company, role, job_url, applied_date, status)`.
+
+- The file is opened read-only and no other column is selected.
+- `all` marks jobs you already applied to, matched by URL, or by company and a similar title. It never drops them.
+- The server sends the database nowhere, but your MCP client passes tool results to its model.
+
+For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--` in the `claude mcp add` command.
+
+## Limits
+
+- **The first search is slow.** With an empty cache it can take about a minute, and some clients may time out.
+  Results are cached (company boards for 6 hours, the others for 1 hour), so searching again is much faster.
+- **Arbeitnow may cover less than `days`.** Reading stops after 20 pages, which on 2026-11-29 reached back about
+  7 days. `failures` says when this happens.
+- **englishjobs shows only snippets.** `german_required` and `years_asked` stay `null` unless the snippet shows
+  them. It needs a query or a city, and has no full text.
+- **Company boards cover only the [listed companies](src/germany_jobs_mcp/companies.toml).** For employers that do
+  not use Personio, a job in a small town with no country name can be missed.
+- **Elsewhere the location filter drops only places it knows are abroad**, so an unlisted foreign town can pass.
+- **The German detector makes mistakes** (see the scores below). Read the ad before relying on the flag.
+- Ad text is written by third parties. The tools tell the model to treat it as data, not instructions, which lowers
+  the risk of prompt injection but does not remove it.
+
+## How good is the German detector?
+
+Measured on 80 ads that played no part in tuning, scored once on 2026-11-30 with the detector at commit `c6fd068`.
+
+| | Ad requires German | Ad does not |
+|---|---|---|
+| **Flagged** | 33 | 0 |
+| **Not flagged** | 3 | 36 |
+
+| Measure | Result | 95% interval |
+|---|---|---|
+| Precision: flagged ads that really require German | 1.00 (33 of 33) | 0.90 to 1.00 |
+| Recall: requiring ads that were flagged | 0.92 (33 of 36) | 0.78 to 0.97 |
+
+A further 8 ads were labelled "unclear" and are left out of both measures.
+
+**Method:** 120 ads were drawn at random with a fixed seed from the company boards and Arbeitnow (80 written in
+English, 40 in German, at most 3 per company), and split into 40 for tuning and 80 unseen before labelling. They were
+labelled by hand under a [written rule](docs/labelling_rule.md) without seeing the detector's answer.
+
+**Limits**
+- The sample is small, so read the intervals (Wilson), not only the point values.
+- One person labelled, so the labels have not been cross-checked.
+- The mix of English and German ads was fixed in advance, so it need not match what a search returns.
+- englishjobs was not sampled. The scores do not apply to its snippets.
+- One detector fix made before sampling was prompted by live Arbeitnow ads, some of which may be in the sample.
+- One tuning label was corrected after the detector's disagreement pointed to a slip. No unseen label was changed.
+- The ad texts are not published, so others cannot rerun the same sample.
+
+## Sources and their terms
+
+Checked on 2026-11-29. This is not legal advice. Check the terms yourself before you rely on a source, in particular
+for anything commercial.
+
+| Source | What is used | Notes |
+|---|---|---|
+| [Arbeitnow](https://www.arbeitnow.com) | free job board API | Asks for a link back, which every result gives. Its [terms](https://www.arbeitnow.com/terms) limit site materials to personal, non-commercial use, and it asks commercial users to arrange a fee. |
+| [englishjobs.de](https://englishjobs.de) | markdown view described in its `llms.txt` | Result links are paths its `robots.txt` blocks. They are given to you to open and are never fetched. |
+| Greenhouse, Ashby, Lever, Recruitee | public job posting endpoints of each company | Their full legal terms were not reviewed. |
+| Personio | public XML feed that an employer switches on | Documented for the employer's own website; third-party use is not explicitly granted. |
+
+The servers send an identifying User-Agent, pause between requests to one host, cache results, and refuse any host
+that is not listed. They never log in, apply or send messages, and the only files they write are their cache.
+
+## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [design notes](docs/design.md).
+
+## Credits
+
+- Job listings from [Arbeitnow](https://www.arbeitnow.com), [englishjobs.de](https://englishjobs.de) and the
+  employers' own career boards.
+- The German-requirement detector started from [jobpilot-ai](https://github.com/Hithesh18/jobpilot-ai) (MIT); see
+  [NOTICE](NOTICE).
+
+MIT license.

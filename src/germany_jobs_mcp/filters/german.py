@@ -10,6 +10,12 @@ _RED = re.compile(
     # --- plain required/mandatory/essential (upstream missed these) ---
     r"\bgerman\b[^.!?\n]{0,60}\b(?:required|mandatory|essential|a must)\b|"
     r"\b(?:required|mandatory|essential|a must)\b[^.!?\n]{0,30}\bgerman\b|"
+    # --- phrasings missed on the tuning ads ---
+    r"\bnative[- ]level\s+german\b|\bnative\s+german\s+speaker|"
+    r"\b(?:write|writes|speak|speaks)\s+(?:exceptional|excellent|flawless|perfect|native)\s+german\b|"
+    r"\b(?:hervorragende|herausragende|perfekte|verhandlungssichere)[rsn]?\s+deutsch|"
+    r"\bdeutsch\w*[^.!?\n]{0,40}\b(?:muttersprach\w*[- ]?niveau|ein\s+muss)\b|"
+    r"\b(?:sicher|flie(?:ß|ss)end)\b[^.!?\n]{0,60}\bauf\s+deutsch\b|"
     # --- "you speak German (and English)" pattern ---
     r"\b(?:you\s+)?speak\s+german\b|"
     # --- DE_EXTRA: "gute/fließende Deutsch- und …" construction ---

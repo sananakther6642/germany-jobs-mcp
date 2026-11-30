@@ -1,0 +1,60 @@
+"""Label the evaluation ads by hand. Shows one ad at a time and never what the detector thinks.
+
+Usage: uv run python scripts/label.py
+Read docs/labelling_rule.md first. Every answer is saved at once, so you can quit and resume.
+"""
+
+import json
+import sys
+import textwrap
+from collections.abc import Callable
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ADS = ROOT / "eval_data" / "ads.jsonl"
+LABELS = ROOT / "eval_data" / "labels.json"
+ANSWERS = {"r": "required", "n": "not_required", "u": "unclear"}
+PROMPT = "German required?  [r]equired  [n]ot required  [u]nclear  [b]ack  [q]uit > "
+
+
+def load_ads(path: Path = ADS) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line]
+
+
+def _save(path: Path, labels: dict[str, str]) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(labels, indent=1), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _screen(ad: dict, done: int, total: int) -> str:
+    body = "\n".join(textwrap.fill(line, 100) for line in ad["text"].splitlines())
+    return f"\n{'=' * 100}\n{done + 1} of {total}\n{ad['title']}\n{ad['company']}\n{'-' * 100}\n{body}\n"
+
+
+def run(ads: list[dict], path: Path, ask: Callable[[str], str] = input, show: Callable[[str], object] = print) -> None:
+    labels = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    i = next((n for n, ad in enumerate(ads) if ad["id"] not in labels), len(ads))
+    while i < len(ads):
+        show(_screen(ads[i], i, len(ads)))
+        answer = ask(PROMPT).strip().lower()
+        while answer not in (*ANSWERS, "b", "q"):
+            answer = ask(PROMPT).strip().lower()
+        if answer == "q":
+            break
+        if answer == "b":
+            i = max(0, i - 1)
+            continue
+        labels[ads[i]["id"]] = ANSWERS[answer]
+        _save(path, labels)
+        i += 1
+    show(f"labelled {len(labels)} of {len(ads)}")
+
+
+if __name__ == "__main__":
+    if not ADS.exists():
+        sys.exit("no ads yet: run scripts/collect_eval_ads.py first")
+    try:
+        run(load_ads(), LABELS)
+    except (KeyboardInterrupt, EOFError):
+        print("\nstopped; your answers are saved")

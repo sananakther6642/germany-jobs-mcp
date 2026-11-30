@@ -57,6 +57,7 @@ def parse_jobs(
     english_only: bool = False,
     entry_level: bool = False,
     dropped: dict[str, int] | None = None,
+    german_rejects: list[Job] | None = None,
 ) -> list[Job]:
     """Parse Arbeitnow job dicts into Jobs, counting what each filter drops."""
     cutoff = (dt.datetime.now(tz=dt.UTC) - dt.timedelta(days=days)).timestamp()
@@ -82,6 +83,8 @@ def parse_jobs(
         job = _build(raw, desc)
         if reason := rejected(job, desc, query=query, english_only=english_only, entry_level=entry_level):
             drop(reason)
+            if reason == "english_only" and german_rejects is not None:
+                german_rejects.append(job)
             continue
         jobs.append(job)
     return jobs
@@ -107,6 +110,8 @@ def search(
     english_only: bool = True,
     entry_level: bool = True,
     limit: int = 25,
+    *,
+    german_rejects: list[Job] | None = None,
 ) -> SearchResult:
     """Fetch jobs from Arbeitnow, filter, and return a SearchResult."""
     days = max(1, min(days, 60))
@@ -132,6 +137,7 @@ def search(
                 english_only=english_only,
                 entry_level=entry_level,
                 dropped=result.dropped,
+                german_rejects=german_rejects,
             ):
                 found[job.id] = job
             # pages are only roughly ordered, so stop once a whole page is too old

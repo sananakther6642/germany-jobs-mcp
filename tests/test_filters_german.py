@@ -65,3 +65,33 @@ def test_empty_input():
 )
 def test_optional_wording_elsewhere_does_not_cancel(text):
     assert german_required(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Du hast hervorragende Deutschkenntnisse.",
+        "Perfektes Deutsch setzen wir voraus.",
+        "You write exceptional German and tell good stories.",
+        "Native-level German and fluent English.",
+        "We are looking for a native German speaker.",
+        "Deutsch auf Muttersprach-Niveau ist für uns wichtig.",
+        "Sehr gutes Auftreten, Deutschkenntnisse sind dabei ein Muss.",
+        "Du telefonierst sicher mit Kunden, auf Deutsch und Englisch.",
+    ],
+)
+def test_phrasings_found_while_tuning(text):
+    assert german_required(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Deutsch ist kein Muss.",
+        "Native-level German is a plus.",
+        "Our app is available in German and English.",
+        "We value exceptional German engineering.",
+    ],
+)
+def test_phrasings_that_are_not_requirements(text):
+    assert german_required(text) is None

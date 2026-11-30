@@ -220,3 +220,11 @@ def test_get_job_unknown_id(bad):
 def test_other_country_sites_are_dropped():
     uk = _raw("uk", location="Nous HQ", url="https://www.arbeitnow.co.uk/jobs/companies/nous/uk")
     assert parse_jobs([uk]) == []
+
+
+def test_german_rejects_are_handed_back():
+    rejects = []
+    data = [_raw("a", description="German is required."), _raw("b")]
+    with patch("germany_jobs_mcp.sources.arbeitnow.fetch", _pages(data)):
+        search(german_rejects=rejects)
+    assert [j.id for j in rejects] == ["arbeitnow:acme:a"]

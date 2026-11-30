@@ -219,6 +219,7 @@ def search(
     *,
     companies: list[dict[str, str]] | None = None,
     budget: float = _BUDGET,
+    german_rejects: list[Job] | None = None,
 ) -> SearchResult:
     """Search every listed company board, newest first."""
     companies = load_companies() if companies is None else companies
@@ -268,6 +269,8 @@ def search(
                 if not reason:
                     result.jobs.append(job)
                     continue
+                if reason == "english_only" and german_rejects is not None:
+                    german_rejects.append(job)
             result.dropped[reason] = result.dropped.get(reason, 0) + 1
     result.cache_age_seconds = max(ages, default=None)
     result.jobs.sort(key=lambda j: j.posted or dt.date.min, reverse=True)

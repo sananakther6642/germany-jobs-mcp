@@ -147,3 +147,21 @@ def test_get_job_for_englishjobs_returns_the_search_data():
 def test_get_job_unknown(bad):
     with pytest.raises(ValueError):
         combined.get_job(bad)
+
+
+@pytest.mark.parametrize("source", ["boards", "arbeitnow"])
+def test_german_rejection_from_full_text_also_removes_the_englishjobs_copy(source):
+    def search(*args, german_rejects):
+        german_rejects.append(job(source))
+        return SearchResult(dropped={"english_only": 1})
+
+    other = "arbeitnow" if source == "boards" else "boards"
+    snippets = [job("englishjobs", "1"), job("englishjobs", "2", location="Hamburg")]
+    with (
+        patch.object(getattr(combined, source), "search", side_effect=search),
+        patch.object(getattr(combined, other), "search", return_value=SearchResult()),
+        patch.object(combined.englishjobs, "search", return_value=SearchResult(jobs=snippets)),
+    ):
+        result = combined.search("python")
+    assert [j.id for j in result.jobs] == ["englishjobs:acme:2"]
+    assert result.dropped == {"english_only": 2}
