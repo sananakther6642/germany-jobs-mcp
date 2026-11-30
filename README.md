@@ -1,24 +1,24 @@
 # germany-jobs-mcp
 
+<!-- mcp-name: io.github.sananakther6642/germany-jobs-mcp -->
+
 MCP servers that let an assistant search recent jobs in Germany, filtered for English-friendly and entry-level roles.
 
 Searching job sites by hand, or with one-off scripts, gives uneven results. Each search server here returns the same
 fields for every source, says what its filters dropped, and says what it could not check.
 
-Status: in development. Not yet on PyPI.
-
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer. Run straight from GitHub:
+You need [uv](https://docs.astral.sh/uv/). It runs the package from PyPI:
 
 ```
-uvx --from git+https://github.com/sananakther6642/germany-jobs-mcp germany-jobs-mcp --help
+uvx germany-jobs-mcp --help
 ```
 
 ### Claude Code
 
 ```
-claude mcp add germany-jobs -- uvx --from git+https://github.com/sananakther6642/germany-jobs-mcp germany-jobs-mcp all
+claude mcp add germany-jobs -- uvx germany-jobs-mcp all
 ```
 
 ### Claude Desktop
@@ -30,7 +30,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "germany-jobs": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/sananakther6642/germany-jobs-mcp", "germany-jobs-mcp", "all"]
+      "args": ["germany-jobs-mcp", "all"]
     }
   }
 }
@@ -97,7 +97,7 @@ For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--
   7 days. `failures` says when this happens.
 - **englishjobs shows only snippets.** `german_required` and `years_asked` stay `null` unless the snippet shows
   them. It needs a query or a city, and has no full text.
-- **Company boards cover only the [listed companies](src/germany_jobs_mcp/companies.toml).** For employers that do
+- **Company boards cover only the [listed companies](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/src/germany_jobs_mcp/companies.toml).** For employers that do
   not use Personio, a job in a small town with no country name can be missed.
 - **Elsewhere the location filter drops only places it knows are abroad**, so an unlisted foreign town can pass.
 - **The German detector makes mistakes** (see the scores below). Read the ad before relying on the flag.
@@ -106,7 +106,8 @@ For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--
 
 ## How good is the German detector?
 
-Measured on 80 ads that played no part in tuning, scored once on 2026-11-30 with the detector at commit `c6fd068`.
+Measured on 80 ads that played no part in tuning, scored once on 2026-11-30 with the detector at commit `c6fd068`. A later change for 0.1.0, which guards against hostile text, gave
+the same flag on all 120 sampled ads.
 
 | | Ad requires German | Ad does not |
 |---|---|---|
@@ -122,7 +123,7 @@ A further 8 ads were labelled "unclear" and are left out of both measures.
 
 **Method:** 120 ads were drawn at random with a fixed seed from the company boards and Arbeitnow (80 written in
 English, 40 in German, at most 3 per company), and split into 40 for tuning and 80 unseen before labelling. They were
-labelled by hand under a [written rule](docs/labelling_rule.md) without seeing the detector's answer.
+labelled by hand under a [written rule](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/docs/labelling_rule.md) without seeing the detector's answer.
 
 **Limits**
 - The sample is small, so read the intervals (Wilson), not only the point values.
@@ -135,7 +136,7 @@ labelled by hand under a [written rule](docs/labelling_rule.md) without seeing t
 
 ## Sources and their terms
 
-Checked on 2026-11-29. This is not legal advice. Check the terms yourself before you rely on a source, in particular
+Checked on 2026-11-30. This is not legal advice. Check the terms yourself before you rely on a source, in particular
 for anything commercial.
 
 | Source | What is used | Notes |
@@ -150,13 +151,13 @@ that is not listed. They never log in, apply or send messages, and the only file
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [design notes](docs/design.md).
+See [CONTRIBUTING.md](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/CONTRIBUTING.md) and the [design notes](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/docs/design.md).
 
 ## Credits
 
 - Job listings from [Arbeitnow](https://www.arbeitnow.com), [englishjobs.de](https://englishjobs.de) and the
   employers' own career boards.
 - The German-requirement detector started from [jobpilot-ai](https://github.com/Hithesh18/jobpilot-ai) (MIT); see
-  [NOTICE](NOTICE).
+  [NOTICE](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/NOTICE).
 
 MIT license.

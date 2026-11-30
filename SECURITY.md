@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The project is in development. Only the latest code on `main` gets fixes.
+Only the latest release and the code on `main` get fixes.
 
 ## Report a vulnerability
 

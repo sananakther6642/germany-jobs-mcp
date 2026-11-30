@@ -12,7 +12,7 @@ _DE_WORDS = re.compile(
     re.I,
 )
 
-_YEARS = re.compile(r"\b(\d+)\s*(?:\+|(?:-|–|to|bis)\s*(\d+))?\s*(?:years?|yrs?|jahre?)\b", re.I)
+_YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2}))?\s*(?:years?|yrs?|jahre?)\b", re.I)
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
 _SENIOR = re.compile(

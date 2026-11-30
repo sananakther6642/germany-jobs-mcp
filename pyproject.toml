@@ -1,17 +1,28 @@
 [project]
 name = "germany-jobs-mcp"
 version = "0.1.0"
-description = "An MCP server for finding recent jobs in Germany."
+description = "MCP servers for finding recent English-friendly, entry-level jobs in Germany."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Sanan Akther" }]
 requires-python = ">=3.11"
+keywords = ["mcp", "model-context-protocol", "jobs", "germany"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Topic :: Internet",
+]
 dependencies = [
-    "httpx2>=2.10",
     "mcp>=2,<3",
     "pydantic>=2.12",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sananakther6642/germany-jobs-mcp"
+Issues = "https://github.com/sananakther6642/germany-jobs-mcp/issues"
+Changelog = "https://github.com/sananakther6642/germany-jobs-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 germany-jobs-mcp = "germany_jobs_mcp.__main__:main"
