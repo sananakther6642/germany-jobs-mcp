@@ -2,7 +2,7 @@
 
 import pytest
 
-from germany_jobs_mcp.filters.german import german_required
+from germany_jobs_mcp.filters.german import german_required, title_requires_german
 
 
 # Previously missed phrases (must now pass)
@@ -95,3 +95,52 @@ def test_phrasings_found_while_tuning(text):
 )
 def test_phrasings_that_are_not_requirements(text):
     assert german_required(text) is None
+
+
+# German named as the language of the work
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Run cold calls and discovery conversations in German that find the problem.",
+        "Discovery calls and outreach happen in German.",
+        "Our market is German and the team writes English, so you need both at a professional level.",
+    ],
+)
+def test_work_done_in_german(text):
+    assert german_required(text) is not None, f"Should detect required German in: {text!r}"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "You will run calls in German-speaking markets.",
+        "Calls in Germany are billed monthly.",
+        "Customer calls are in German or English.",
+        "Outreach in German is a plus.",
+        "We hire German and French reps. You need a laptop.",
+    ],
+)
+def test_work_not_done_in_german(text):
+    assert german_required(text) is None, f"Should not flag: {text!r}"
+
+
+@pytest.mark.parametrize(
+    "title", ["Forward Deployed Engineer - German Speaking", "German-speaking Support Agent", "Sales (German Speaker)"]
+)
+def test_title_requires_german(title):
+    assert title_requires_german(title) is not None
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Software Engineer",
+        "Account Manager, German Market",
+        "Non-German Speaking Support Agent",
+        "Dutch or German Speaking Agent",
+        "German Speaking is a plus - Support Agent",
+        "",
+    ],
+)
+def test_title_does_not_require_german(title):
+    assert title_requires_german(title) is None

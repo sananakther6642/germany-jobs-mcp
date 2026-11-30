@@ -5,7 +5,7 @@ import html
 import re
 from typing import Literal
 
-from germany_jobs_mcp.filters.german import german_required
+from germany_jobs_mcp.filters.german import german_required, title_requires_german
 from germany_jobs_mcp.filters.other import (
     ad_language,
     is_entry_level_blocked,
@@ -34,7 +34,7 @@ def build_job(
     url: str,
     description: str,
 ) -> Job:
-    phrase = german_required(description)
+    phrase = title_requires_german(title) or german_required(description)
     return Job(
         id=id,
         title=title,
@@ -45,7 +45,7 @@ def build_job(
         source=source,
         url=url,
         ad_language=ad_language(description),
-        german_required=bool(phrase) if description else None,
+        german_required=bool(phrase) if description or phrase else None,
         german_phrase=phrase,
         years_asked=years_asked(description),
         seniority="senior" if is_senior(title) else "unknown",

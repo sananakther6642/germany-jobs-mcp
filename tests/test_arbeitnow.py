@@ -228,3 +228,9 @@ def test_german_rejects_are_handed_back():
     with patch("germany_jobs_mcp.sources.arbeitnow.fetch", _pages(data)):
         search(german_rejects=rejects)
     assert [j.id for j in rejects] == ["arbeitnow:acme:a"]
+
+
+def test_title_naming_german_speakers_flags_the_job():
+    job = parse_jobs([_raw("a", title="Engineer - German Speaking", description="")])[0]
+    assert job.german_required is True
+    assert job.german_phrase == "German Speaking"
