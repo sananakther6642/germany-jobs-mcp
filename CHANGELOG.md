@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- englishjobs: a job category listed as the company ("... Karriere") is now reported as an unknown employer.
+
 ## 0.1.2 (2026-11-30)
 
 First release on PyPI.

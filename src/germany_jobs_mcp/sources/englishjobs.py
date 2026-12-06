@@ -28,6 +28,10 @@ _RESULT = re.compile(
 )
 
 
+# some feeds put a job category ("IT & Internet Karriere") where the employer's name belongs
+_CATEGORY = re.compile(r"\bKarriere$")
+
+
 def _day(text: str, today: dt.date) -> dt.date | None:
     """The page gives no year: take the latest such day that is not in the future."""
     for year in (today.year, today.year - 1):
@@ -86,10 +90,13 @@ def _path(query: str, location: str) -> str:
 def _build(row: dict[str, Any]) -> Job:
     company_slug = re.sub(r"[^\w]+", "-", row["company"].casefold()).strip("-")
     key = row["link"].split("?")[0].rstrip("/").split("/")[-1]
+    company = row["company"]
+    if _CATEGORY.search(company):
+        company = f"Unknown (listed as {company})"
     job = build_job(
         id=f"englishjobs:{company_slug}:{key}",
         title=row["title"],
-        company=row["company"],
+        company=company,
         location=row["city"],
         posted=row["posted"],
         date_origin="aggregator",
