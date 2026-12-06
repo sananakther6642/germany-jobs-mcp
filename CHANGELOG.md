@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-06)
 
 ### Added
 - `new` on every job, and `new_only` to see only jobs not returned before.
