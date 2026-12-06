@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-06)
 
 ### Added
 - Several roles in one search: `QA OR test automation`.
