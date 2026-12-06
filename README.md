@@ -84,6 +84,23 @@ values are `null` or `"unknown"`, and such jobs are kept.
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
 **A failure does not mean there are no jobs.**
 
+## Your own companies (optional)
+
+Set `GERMAN_JOBS_COMPANIES` to a TOML file to search companies in your field:
+
+```toml
+# only = true   # search just these, not the built-in list
+
+[[company]]
+name = "Example GmbH"
+ats = "personio"   # greenhouse, ashby, lever, recruitee or personio
+slug = "example"   # the company's part of its job board address
+# host = "com"     # personio on .com, or "eu" for lever in the EU
+```
+
+Only these five job board systems can be named, so the file cannot send requests to other sites. If the file
+cannot be read, `failures` says so and the built-in list is searched.
+
 ## Tracker (optional)
 
 Set `GERMAN_JOBS_TRACKER_DB` to a SQLite file with a table

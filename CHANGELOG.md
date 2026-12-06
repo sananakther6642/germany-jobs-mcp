@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Your own company list, through `GERMAN_JOBS_COMPANIES` (#10).
+
 ### Changed
 - englishjobs: results without all query words in the title, or the phrase in the snippet, are dropped and counted under `query`.
 
