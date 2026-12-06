@@ -2,6 +2,7 @@ import datetime as dt
 
 from germany_jobs_mcp import seen
 from germany_jobs_mcp.models import Job, SearchResult
+from germany_jobs_mcp.sources import boards
 
 
 def job(key, title="QA Engineer", company="Acme"):
@@ -54,3 +55,29 @@ def test_a_broken_history_file_is_ignored():
     run([job(1)])
     seen.path().write_text("not json", encoding="utf-8")
     assert [j.new for j in run([job(1)]).jobs] == [True]
+
+
+def test_new_only_looks_past_the_first_fifty_matches(monkeypatch):
+    today = dt.date.today()
+    ads = [
+        {
+            "key": n,
+            "title": f"Developer {n}",
+            "location": "Berlin",
+            "posted": today,
+            "url": f"https://example.org/{n}",
+            "description": "Build things.",
+        }
+        for n in range(120)
+    ]
+    monkeypatch.setattr(boards, "fetch_board", lambda company: ads)
+    monkeypatch.setattr(boards, "cache_age", lambda url: 0)
+    companies = [{"name": "Acme", "ats": "personio", "slug": "acme"}]
+
+    def search(most):
+        return boards.search(limit=most, companies=companies)
+
+    returned = []
+    for _ in range(3):
+        returned += [job.title for job in seen.search(search, 50, True).jobs]
+    assert len(returned) == len(set(returned)) == 120

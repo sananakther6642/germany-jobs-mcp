@@ -55,6 +55,10 @@ def build_job(
     )
 
 
+# tools accept up to 50; new_only asks the sources for more, to look past jobs already seen
+MOST = 1000
+
+
 def alternatives(query: str) -> list[str]:
     """Split "QA OR test automation" into separate searches."""
     return [part.strip() for part in re.split(r"\s+OR\s+", query) if part.strip()] or [""]

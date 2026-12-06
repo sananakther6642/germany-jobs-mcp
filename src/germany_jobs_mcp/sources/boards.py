@@ -20,7 +20,7 @@ from typing import Any
 from germany_jobs_mcp.filters.other import in_location
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import build_job, html_to_text, matches_query, rank, rejected
+from germany_jobs_mcp.sources.common import MOST, build_job, html_to_text, matches_query, rank, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -267,7 +267,7 @@ def search(
         except ValueError as e:
             companies, list_error = _packaged(), str(e)
     cutoff = dt.date.today() - dt.timedelta(days=max(1, min(days, 60)))
-    limit = max(1, min(limit, 50))
+    limit = max(1, min(limit, MOST))
     deadline = time.monotonic() + budget
 
     def check(group: list[dict[str, str]]) -> list[tuple[dict[str, str], list | str]]:

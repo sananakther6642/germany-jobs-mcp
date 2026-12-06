@@ -80,12 +80,13 @@ flowchart LR
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
 language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
-(yearly pay in euros, quoted from the ad text; most ads state none, and hourly or monthly pay is not read). Unknown
+(pay in euros, quoted from the ad text; monthly and hourly pay end in "per month" or "per hour", and most ads
+state none). Unknown
 values are `null` or `"unknown"`, and such jobs are kept.
 
 `new` is `false` for a job that an earlier search already returned. The history is a file of hashed job keys in the
 cache folder (`~/.cache/germany-jobs-mcp/seen.json`), kept for 90 days. Delete it to start over. `new_only` looks
-through the first 50 matches, and counts the ones it hid under `seen`.
+past jobs already seen (up to 1,000 matches), and counts the ones it hid under `seen`.
 
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
 **A failure does not mean there are no jobs.**

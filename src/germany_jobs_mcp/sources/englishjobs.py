@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import alternatives, build_job, matches_query, rejected, title_match
+from germany_jobs_mcp.sources.common import MOST, alternatives, build_job, matches_query, rejected, title_match
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +140,7 @@ def search(
     if len(roles) > 5:
         result.failures.append(SourceFailure("englishjobs", "only the first 5 roles were searched"))
     result.jobs.sort(key=lambda j: j.posted or dt.date.min, reverse=True)
-    del result.jobs[max(1, min(limit, 50)) :]
+    del result.jobs[max(1, min(limit, MOST)) :]
     return result
 
 
@@ -149,7 +149,7 @@ def _search_one(
 ) -> SearchResult:
     """One query, stopping once enough jobs passed."""
     days = max(1, min(days, 60))
-    limit = max(1, min(limit, 50))
+    limit = max(1, min(limit, MOST))
     today = dt.date.today()
     cutoff = today - dt.timedelta(days=days)
     result = SearchResult()

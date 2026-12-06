@@ -12,9 +12,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from germany_jobs_mcp.models import Job, SearchResult
+from germany_jobs_mcp.sources.common import MOST
 
 _KEEP_DAYS = 90  # longer than the 60 days a search can reach back
-_MOST = 50  # the most a source returns
 
 
 def path() -> Path:
@@ -53,7 +53,7 @@ def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> Se
     run takes a limit. With new_only it is asked for as many as it can give, so that seen jobs do not use up
     the limit.
     """
-    result = run(_MOST if new_only else limit)
+    result = run(MOST if new_only else limit)
     history = _load()
     for job in result.jobs:
         job.new = not any(key in history for key in _keys(job))

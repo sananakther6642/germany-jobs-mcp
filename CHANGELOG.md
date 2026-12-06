@@ -4,7 +4,7 @@
 
 ### Added
 - `new` on every job, and `new_only` to see only jobs not returned before.
-- `salary`: yearly pay in euros when the ad text states it.
+- `salary`: pay in euros (yearly, monthly or hourly) when the ad text states it.
 - Your own company list, through `GERMAN_JOBS_COMPANIES` (#10).
 
 ### Changed
