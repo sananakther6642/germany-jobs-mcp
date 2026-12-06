@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- englishjobs: results without all query words in the title, or the phrase in the snippet, are dropped and counted under `query`.
+
 ## 0.2.0 (2026-12-06)
 
 ### Added
