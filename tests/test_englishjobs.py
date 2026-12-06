@@ -49,6 +49,14 @@ def test_parses_a_result():
     assert job.years_asked is None
 
 
+@pytest.mark.parametrize("name", ["Telekommunikation Karriere", "IT & Internet Karriere"])
+def test_category_is_not_passed_off_as_the_company(name):
+    body = page(block("a1").replace("Acme *Tools* GmbH", name))
+    with serve(body):
+        (job,) = englishjobs.search("python", entry_level=False).jobs
+    assert job.company == f"Unknown (listed as {name})"
+
+
 def test_requirement_in_snippet_is_flagged():
     snippet = "Fluent German is required. 5+ years of experience."
     with serve(page(block("a1", snippet=snippet))):
