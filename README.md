@@ -7,6 +7,12 @@ MCP servers that let an assistant search recent jobs in Germany, filtered for En
 Searching job sites by hand, or with one-off scripts, gives uneven results. Each search server here returns the same
 fields for every source, says what its filters dropped, and says what it could not check.
 
+## Example
+
+A real run on 2026-12-06 (version 0.1.2), shown as a table:
+
+![search_jobs results for the query robotics, with the counts of filtered ads and one reported source limit](https://raw.githubusercontent.com/sananakther6642/germany-jobs-mcp/main/docs/demo.png)
+
 ## Install
 
 You need [uv](https://docs.astral.sh/uv/). It runs the package from PyPI:
