@@ -64,7 +64,7 @@ flowchart LR
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `query` | `""` | every word must appear in the title or text (englishjobs does its own matching) |
+| `query` | `""` | every word must appear as a whole word in the title or text (in German ads, words of 5 or more letters also match inside longer words). `QA OR test automation` searches several roles. Title matches come first (englishjobs does its own matching) |
 | `location` | `"Germany"` | Germany, or a city |
 | `days` | `14` | 1 to 60 |
 | `english_only` | `true` | drop ads written in German or requiring German |

@@ -18,7 +18,7 @@ from urllib.parse import urlparse
 from germany_jobs_mcp.filters.other import in_location
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import build_job, html_to_text, matches_query, rejected
+from germany_jobs_mcp.sources.common import build_job, html_to_text, matches_query, rank, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +152,7 @@ def search(
         logger.error("arbeitnow failed after %d pages: %s", pages, e)
         result.failures.append(SourceFailure("arbeitnow", str(e)))
 
-    result.jobs = sorted(found.values(), key=lambda j: j.posted or dt.date.min, reverse=True)[:limit]
+    result.jobs = sorted(found.values(), key=rank(query), reverse=True)[:limit]
     return result
 
 

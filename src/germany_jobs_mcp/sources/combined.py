@@ -1,7 +1,6 @@
 """Search the public sources together, remove duplicates and mark applications."""
 
 import dataclasses
-import datetime as dt
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +9,7 @@ from typing import Any
 from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
 from germany_jobs_mcp.sources import arbeitnow, boards, englishjobs, tracker
+from germany_jobs_mcp.sources.common import rank
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def search(
     entry_level: bool = True,
     limit: int = 25,
 ) -> SearchResult:
-    """One search over boards, arbeitnow and englishjobs, newest first."""
+    """One search over boards, arbeitnow and englishjobs, title matches first, then newest."""
     limit = max(1, min(limit, _MOST))
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
@@ -104,7 +104,7 @@ def search(
     jobs = _deduplicate(found)
     if len(found) > len(jobs):
         result.dropped["duplicate"] = len(found) - len(jobs)
-    jobs.sort(key=lambda j: j.posted or dt.date.min, reverse=True)
+    jobs.sort(key=rank(query), reverse=True)
     result.jobs = jobs[:limit]
 
     if os.environ.get(tracker.ENV):

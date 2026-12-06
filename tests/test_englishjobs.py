@@ -133,3 +133,11 @@ def test_changed_page_is_reported_not_empty():
 def test_paths_blocked_by_robots_are_never_fetched(path):
     with pytest.raises(HttpError, match="blocked path"):
         fetch(f"https://englishjobs.de/{path}")
+
+
+def test_each_role_is_searched_and_results_are_not_repeated():
+    urls = []
+    with serve(page(block("a1")), urls=urls):
+        result = englishjobs.search("qa OR tester", entry_level=False)
+    assert {u.split("/jobs/")[1].split("?")[0] for u in urls} == {"qa", "tester"}
+    assert len(result.jobs) == 1

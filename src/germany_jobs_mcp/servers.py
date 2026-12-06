@@ -17,6 +17,7 @@ def build_arbeitnow() -> MCPServer:
 
     @server.tool(
         description="Search recent jobs in Germany from Arbeitnow (arbeitnow.com), newest first. "
+        "With a query, title matches come first; separate several roles with OR. "
         "By default drops German-language or German-required ads and non-entry-level roles. "
         "Show each result's url, which links back to Arbeitnow. "
         "The response lists dropped counts and failures; a failure does not mean there are no jobs. " + _UNTRUSTED
@@ -44,6 +45,7 @@ def build_boards() -> MCPServer:
     @server.tool(
         description="Search recent jobs in Germany on the career boards of a fixed list of companies "
         "(Greenhouse, Ashby, Lever, Recruitee, Personio), newest first. "
+        "With a query, title matches come first; separate several roles with OR. "
         "By default drops German-language or German-required ads and non-entry-level roles. "
         "A first search can take up to a minute; failures lists companies that failed or were not checked. "
         + _UNTRUSTED
@@ -118,6 +120,7 @@ def build_all() -> MCPServer:
     @server.tool(
         description="Search recent jobs in Germany across company career boards, Arbeitnow and englishjobs.de, "
         "newest first, with duplicates removed (also_on lists the other links). Show each result's url. "
+        "With a query, title matches come first; separate several roles with OR. "
         "By default drops German-language or German-required ads and non-entry-level roles. englishjobs is "
         "checked by snippet only and needs a query or a city. If the user configured a tracker, applied shows "
         "jobs already applied to; they are not removed. failures lists what could not be checked. " + _UNTRUSTED
