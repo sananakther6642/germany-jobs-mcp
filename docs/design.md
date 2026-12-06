@@ -17,6 +17,7 @@ src/germany_jobs_mcp/
   http.py          the only way out to the network
   models.py        Job, SearchResult
   dedupe.py        same company, role and city
+  seen.py          which jobs were already returned
   filters/         German requirement, language, years, seniority, permit, location
   sources/         boards, arbeitnow, englishjobs, tracker, combined
   companies.toml   company to job board mapping
@@ -48,7 +49,8 @@ source behaves the same.
 
 ## Privacy
 
-The tracker is local and read-only, and selects a fixed set of columns. Tests use invented ads and companies. Real ad
+The tracker is local and read-only, and selects a fixed set of columns. The search history holds hashed job keys
+and dates, in the cache folder. Tests use invented ads and companies. Real ad
 text collected for the evaluation stays outside version control.
 
 ## Evaluation

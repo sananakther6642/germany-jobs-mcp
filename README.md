@@ -76,11 +76,16 @@ flowchart LR
 | `english_only` | `true` | drop ads written in German or requiring German |
 | `entry_level` | `true` | drop senior, lead and management titles, internships, student and thesis posts, and ads asking 3 or more years |
 | `limit` | `25` (`10` for englishjobs) | 1 to 50 |
+| `new_only` | `false` | only jobs that no earlier search returned |
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
 language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
 (yearly pay in euros, quoted from the ad text; most ads state none, and hourly or monthly pay is not read). Unknown
 values are `null` or `"unknown"`, and such jobs are kept.
+
+`new` is `false` for a job that an earlier search already returned. The history is a file of hashed job keys in the
+cache folder (`~/.cache/germany-jobs-mcp/seen.json`), kept for 90 days. Delete it to start over. `new_only` looks
+through the first 50 matches, and counts the ones it hid under `seen`.
 
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
 **A failure does not mean there are no jobs.**
@@ -173,7 +178,7 @@ for anything commercial.
 | Personio | public XML feed that an employer switches on | Documented for the employer's own website; third-party use is not explicitly granted. |
 
 The servers send an identifying User-Agent, pause between requests to one host, cache results, and refuse any host
-that is not listed. They never log in, apply or send messages, and the only files they write are their cache.
+that is not listed. They never log in, apply or send messages, and the only files they write are their cache and search history.
 
 ## Development
 
