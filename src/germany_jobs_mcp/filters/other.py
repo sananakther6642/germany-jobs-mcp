@@ -128,3 +128,33 @@ def permit_phrase(text: str) -> str | None:
     """Return the matched permit-phrase if found, else None. Flag only, never drops."""
     m = _PERMIT.search(text or "")
     return m.group(0) if m else None
+
+
+# a yearly amount: 55,000 / 55.000 / 55 000 / 55000 / 55k
+_AMOUNT = r"(?<![\d.,])(?:\d{2,3}(?:[.,\u00a0 ]\d{3}|000)|\d{2,3}(?: ?[kK](?![A-Za-z]))?)(?![\d]|[.,]\d)"
+_EUR = r"(?:€|EUR(?![A-Za-z])|Euro(?![A-Za-z]))"
+_PAY = re.compile(
+    rf"(?:{_EUR} ?)?{_AMOUNT}(?: ?{_EUR})?"
+    rf"(?: ?(?:-|–|—|to|bis|and|und) ?(?:{_EUR} ?)?{_AMOUNT})?(?: ?{_EUR})?"
+)
+# only believed next to words about pay, so that budgets and funding are not read as salaries
+_PAY_CONTEXT = re.compile(r"salary|compensation|remuneration|gehalt|vergütung|\bwe pay\b|\bbrutto\b|\bOTE\b", re.I)
+
+
+def salary(text: str) -> str | None:
+    """The yearly pay in euros as written in the ad, or None."""
+    for match in _PAY.finditer(text or ""):
+        found = match.group().strip()
+        if not re.search(_EUR, found):
+            continue
+        if re.match(r" ?(?:in |of )?(?:equity|stock|shares)", text[match.end() : match.end() + 20], re.I):
+            continue
+        # "60-70k": the k covers both ends
+        thousands = re.search(r"\d ?[kK]", found) is not None
+        amounts = [int(re.sub(r"\D", "", a)) for a in re.findall(r"\d{2,3}(?:[.,\u00a0 ]\d{3}|\d{3})?", found)]
+        amounts = [a * 1000 if thousands and a < 1000 else a for a in amounts]
+        if not amounts or not all(20_000 <= a <= 300_000 for a in amounts):
+            continue
+        if _PAY_CONTEXT.search(text[max(0, match.start() - 80) : match.end() + 40]):
+            return found
+    return None

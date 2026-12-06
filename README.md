@@ -78,7 +78,8 @@ flowchart LR
 | `limit` | `25` (`10` for englishjobs) | 1 to 50 |
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
-language, `german_required` with the matched phrase, years asked, seniority and any work-permit phrase. Unknown
+language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
+(yearly pay in euros, quoted from the ad text; most ads state none, and hourly or monthly pay is not read). Unknown
 values are `null` or `"unknown"`, and such jobs are kept.
 
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.

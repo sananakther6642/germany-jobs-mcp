@@ -23,6 +23,7 @@ class Job:
     years_asked: int | None
     seniority: Literal["senior", "entry", "unknown"]
     permit_phrase: str | None
+    salary: str | None = None  # yearly pay in euros as written in the ad
     # set by `all`: links to the same job on other sources
     also_on: list[dict[str, str]] = field(default_factory=list)
     # set by `all` when tracker is configured

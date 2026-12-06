@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `salary`: yearly pay in euros when the ad text states it.
 - Your own company list, through `GERMAN_JOBS_COMPANIES` (#10).
 
 ### Changed
