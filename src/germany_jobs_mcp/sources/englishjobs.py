@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import build_job, rejected
+from germany_jobs_mcp.sources.common import alternatives, build_job, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +116,29 @@ def search(
     entry_level: bool = True,
     limit: int = 10,
 ) -> SearchResult:
-    """Search englishjobs.de, newest first, stopping once enough jobs passed."""
+    """Search englishjobs.de, newest first. "A OR B" runs one search per role."""
+    roles = alternatives(query)
+    # ponytail: at most 5 roles, to stay polite to the site
+    parts = [_search_one(role, location, days, english_only, entry_level, limit) for role in roles[:5]]
+    result = parts[0]
+    for part in parts[1:]:
+        known = {job.id for job in result.jobs}
+        result.jobs += [job for job in part.jobs if job.id not in known]
+        result.fetched_count += part.fetched_count
+        result.failures += [f for f in part.failures if f not in result.failures]
+        for reason, count in part.dropped.items():
+            result.dropped[reason] = result.dropped.get(reason, 0) + count
+    if len(roles) > 5:
+        result.failures.append(SourceFailure("englishjobs", "only the first 5 roles were searched"))
+    result.jobs.sort(key=lambda j: j.posted or dt.date.min, reverse=True)
+    del result.jobs[max(1, min(limit, 50)) :]
+    return result
+
+
+def _search_one(
+    query: str, location: str, days: int, english_only: bool, entry_level: bool, limit: int
+) -> SearchResult:
+    """One query, stopping once enough jobs passed."""
     days = max(1, min(days, 60))
     limit = max(1, min(limit, 50))
     today = dt.date.today()

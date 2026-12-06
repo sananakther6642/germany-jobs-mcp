@@ -53,9 +53,34 @@ def build_job(
     )
 
 
+def alternatives(query: str) -> list[str]:
+    """Split "QA OR test automation" into separate searches."""
+    return [part.strip() for part in re.split(r"\s+OR\s+", query) if part.strip()] or [""]
+
+
+def _has_word(haystack: str, word: str, german: bool) -> bool:
+    if german and len(word) >= 5:  # German joins words: "Softwareentwickler"
+        return word in haystack
+    # boundaries only where the term itself ends in a letter or digit, so C++, C# and .NET work
+    start = r"(?<!\w)" if word[0].isalnum() else ""
+    end = r"(?!\w)" if word[-1].isalnum() else ""
+    return re.search(start + re.escape(word) + end, haystack) is not None
+
+
 def matches_query(title: str, description: str, query: str) -> bool:
+    """True if every word of at least one alternative appears as a whole word."""
     haystack = f"{title} {description}".lower()
-    return all(word in haystack for word in query.lower().split())
+    german = ad_language(description) == "de"
+    return any(all(_has_word(haystack, w, german) for w in part.lower().split()) for part in alternatives(query))
+
+
+def title_match(title: str, query: str) -> bool:
+    return bool(query.strip()) and matches_query(title, "", query)
+
+
+def rank(query: str):
+    """Sort key for reverse sorting: title matches first, then newest."""
+    return lambda job: (title_match(job.title, query), job.posted or dt.date.min)
 
 
 def rejected(job: Job, description: str, *, query: str, english_only: bool, entry_level: bool) -> str | None:

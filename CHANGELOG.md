@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+- Several roles in one search: `QA OR test automation`.
+- Title matches are listed first.
+
+### Changed
+- `query` matches whole words, so `test` no longer matches "latest".
+
 ### Fixed
 - englishjobs: a job category listed as the company ("... Karriere") is now reported as an unknown employer.
 
