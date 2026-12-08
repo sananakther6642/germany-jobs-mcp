@@ -3,6 +3,8 @@
 ## Unreleased (1.0.0)
 
 ### Added
+- `find_company` finds a company's job board from a career page address or a name. With `add=true` it appends the
+  company to your list, which is now also read from `~/.config/germany-jobs-mcp/companies.toml`.
 - `search_jobs` reports progress for each company board it reads.
 - The server reads outdated company boards in the background when it starts. Set `GERMAN_JOBS_WARMUP=0` to turn
   this off.

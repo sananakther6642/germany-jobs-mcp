@@ -70,6 +70,7 @@ One stdio server, started with `germany-jobs-mcp`.
 |---|---|
 | `search_jobs` | search all sources, or the ones named in `sources`, with duplicates removed |
 | `get_job` | one job by its id, with the full text where the source gives it |
+| `find_company` | find a company's job board from its career page address or name, and add it to your list |
 | `check_applied`, `list_applications` | read your own tracker (only when `GERMAN_JOBS_TRACKER_DB` is set) |
 
 It also has the resources `germany-jobs://companies` (the boards searched) and `germany-jobs://profile` (the TOML
@@ -113,7 +114,8 @@ The response also lists the number of ads read, how many each filter dropped, th
 
 ## Your own companies (optional)
 
-Set `GERMAN_JOBS_COMPANIES` to a TOML file to search companies in your field:
+Ask for `find_company` with a career page address or a name, and add the result. Or write the list yourself, in
+`~/.config/germany-jobs-mcp/companies.toml` or in the file named by `GERMAN_JOBS_COMPANIES`:
 
 ```toml
 # only = true   # search just these, not the built-in list
