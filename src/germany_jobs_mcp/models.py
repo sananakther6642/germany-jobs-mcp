@@ -15,7 +15,7 @@ class Job:
     location: str
     posted: dt.date | None
     date_origin: Literal["company", "aggregator"]
-    source: str  # boards / arbeitnow / englishjobs
+    source: str  # boards / arbeitnow / englishjobs, or an extra source's name
     url: str
     ad_language: Literal["en", "de", "unknown"]
     german_required: bool | None  # None = unknown
@@ -44,3 +44,4 @@ class SearchResult:
     dropped: dict[str, int] = field(default_factory=dict)  # filter_name -> count
     failures: list[SourceFailure] = field(default_factory=list)
     cache_age_seconds: int | None = None
+    sources_checked: list[str] = field(default_factory=list)

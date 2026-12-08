@@ -1,46 +1,72 @@
-"""End-to-end through the MCP protocol, with the source faked."""
+"""End-to-end through the MCP protocol, with the sources faked."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import anyio
-import pytest
 from mcp import Client
 
 from germany_jobs_mcp.models import SearchResult, SourceFailure
-from germany_jobs_mcp.servers import SERVERS, build_arbeitnow
+from germany_jobs_mcp.servers import build
+from germany_jobs_mcp.sources import tracker
+
+PUBLIC = [f"germany_jobs_mcp.sources.{name}.search" for name in ("boards", "arbeitnow", "englishjobs")]
 
 
-def test_arbeitnow_tools_over_mcp():
+def call(server, tool, args):
+    async def run():
+        async with Client(server) as client:
+            return await client.call_tool(tool, args)
+
+    return anyio.run(run)
+
+
+def tools_of(server):
+    async def run():
+        async with Client(server) as client:
+            return (await client.list_tools()).tools
+
+    return anyio.run(run)
+
+
+def test_search_tools_over_mcp(monkeypatch):
+    monkeypatch.delenv(tracker.ENV, raising=False)
+    tools = tools_of(build())
+    assert {t.name for t in tools} == {"search_jobs", "get_job"}
+    assert all("untrusted" in t.description for t in tools)
+    assert call(build(), "search_jobs", {"days": 999}).is_error
+
+
+def test_tracker_tools_only_with_a_tracker(monkeypatch, tmp_path):
+    monkeypatch.setenv(tracker.ENV, str(tmp_path / "jobs.db"))
+    assert {t.name for t in tools_of(build())} == {"search_jobs", "get_job", "check_applied", "list_applications"}
+
+
+def test_sources_selects_what_is_searched(monkeypatch):
+    monkeypatch.delenv(tracker.ENV, raising=False)
     fake = SearchResult(failures=[SourceFailure("arbeitnow", "boom")])
-
-    async def run():
-        async with Client(build_arbeitnow()) as client:
-            tools = await client.list_tools()
-            ok = await client.call_tool("search_jobs", {"query": "python"})
-            bad = await client.call_tool("search_jobs", {"days": 999})
-            return tools, ok, bad
-
-    with patch("germany_jobs_mcp.sources.arbeitnow.search", return_value=fake):
-        tools, ok, bad = anyio.run(run)
-    assert {t.name for t in tools.tools} == {"search_jobs", "get_job"}
-    assert all("untrusted" in t.description for t in tools.tools)
-    assert ok.structured_content["failures"][0]["reason"] == "boom"
-    assert bad.is_error
+    with patch(PUBLIC[0]) as boards, patch(PUBLIC[1], return_value=fake), patch(PUBLIC[2]) as english:
+        result = call(build(), "search_jobs", {"sources": ["arbeitnow"]}).structured_content
+    assert result["sources_checked"] == ["arbeitnow"]
+    assert result["failures"][0]["reason"] == "boom"
+    boards.assert_not_called()
+    english.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    "name,tools",
-    [
-        ("arbeitnow", {"search_jobs", "get_job"}),
-        ("boards", {"search_jobs", "get_job"}),
-        ("englishjobs", {"search_jobs"}),
-        ("tracker", {"check_applied", "list_applications"}),
-        ("all", {"search_jobs", "get_job"}),
-    ],
-)
-def test_each_server_lists_its_tools(name, tools):
-    async def run():
-        async with Client(SERVERS[name]()) as client:
-            return await client.list_tools()
+def test_unknown_source_is_an_error():
+    assert call(build(), "search_jobs", {"sources": ["nosuchsite"]}).is_error
 
-    assert {t.name for t in anyio.run(run).tools} == tools
+
+def test_extra_source_is_searched_and_serves_get_job(monkeypatch):
+    monkeypatch.delenv(tracker.ENV, raising=False)
+    extra = SimpleNamespace(search=lambda *a: SearchResult(fetched_count=3), get_job=lambda i: {"id": i})
+    with (
+        patch(PUBLIC[0], return_value=SearchResult()),
+        patch(PUBLIC[1], return_value=SearchResult()),
+        patch(PUBLIC[2], return_value=SearchResult()),
+    ):
+        server = build({"private": extra})
+        result = call(server, "search_jobs", {}).structured_content
+    assert result["sources_checked"] == ["boards", "arbeitnow", "private", "englishjobs"]
+    assert result["fetched_count"] == 3
+    assert call(server, "get_job", {"job_id": "private:x"}).structured_content == {"id": "private:x"}
