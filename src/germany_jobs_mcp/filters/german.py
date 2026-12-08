@@ -134,7 +134,8 @@ _PLAIN = r"\b(?:good|gut|gute[rnms]?)\b"
 _MORE = (
     r"\b(?:very\s+good|sehr\s+gut\w*|excellent|exzellent\w*|ausgezeichnet\w*|hervorragend\w*|outstanding|strong|solid|"
     r"advanced|professional|conversational|proficien\w*|fluen\w*|flie(?:ß|ss)end\w*|sicher\w*|verhandlungssicher\w*|"
-    r"native|muttersprach\w*|fundiert\w*|b1|b2|c1|c2)\b"
+    r"native|muttersprach\w*|mother[- ]tongue|fundiert\w*|business[- ](?:level|fluent)|full\s+professional|"
+    r"high\s+level|first[- ]class|perfe[ck]t\w*|einwandfrei\w*|geschäfts(?:niveau|fließend|sicher)\w*|b1|b2|c1|c2)\b"
 )
 # the level asked of English says nothing about German, so it is cut out first
 _ENGLISH = re.compile(
@@ -150,14 +151,27 @@ def _near_german(level: str) -> re.Pattern:
     return re.compile(rf"(?:{level}){gap}{german}|{german}{gap}(?:{level})", re.I)
 
 
-_GOOD_GERMAN, _MORE_GERMAN = _near_german(_PLAIN), _near_german(_MORE)
+_MORE_GERMAN = _near_german(_MORE)
+# "good" has to belong to German, not to another skill in the same sentence
+_GOOD_GERMAN = re.compile(
+    rf"{_PLAIN}\s+(?:(?:written\s+and\s+spoken|spoken\s+and\s+written|(?:working\s+)?knowledge\s+of|command\s+of|"
+    rf"communication\s+skills\s+in|kenntnisse\s+(?:in|der))\s+)?(?:the\s+)?(?:german\b|deutsch(?!land))|"
+    rf"\b(?:german|deutsch(?!land)\w*)\s*[:(]\s*{_PLAIN}",
+    re.I,
+)
+# a certificate level named after a comma: "German, minimum level B2"
+_GERMAN_THEN_LEVEL = re.compile(
+    r"\b(?:german|deutsch(?!land))[\w -]*,\s*(?:(?:minimum|min|at least|mind|mindestens)\s+)?"
+    r"(?:(?:level|niveau)\s+)?(?:b1|b2|c1|c2)\b",
+    re.I,
+)
 
 
 def asks_only_good_german(text: str | None) -> bool:
     """True if the ad asks for good German and nowhere for a higher or a certified level."""
     text = re.sub(r"\b(mind|min)\.", r"\1", _GAP.sub(" ", text or ""), flags=re.I)  # not the end of a sentence
     text = _ENGLISH.sub(" ", text)
-    return bool(_GOOD_GERMAN.search(text)) and not _MORE_GERMAN.search(text)
+    return bool(_GOOD_GERMAN.search(text)) and not (_MORE_GERMAN.search(text) or _GERMAN_THEN_LEVEL.search(text))
 
 
 def good_german_is_enough(title: str, description: str) -> bool:

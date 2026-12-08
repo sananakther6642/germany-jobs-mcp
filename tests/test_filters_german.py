@@ -19,6 +19,12 @@ from germany_jobs_mcp.sources.common import build_job, rank, rejected
         "Du hast gute Deutschkenntnisse.",
         "Gute Deutsch- und sehr gute Englischkenntnisse.",
         "Sehr gute Englischkenntnisse und gute Deutschkenntnisse.",
+        "Good written and spoken German.",
+        "Good knowledge of the German language.",
+        "Good communication skills in German.",
+        "Gute Kenntnisse in Deutsch und Englisch.",
+        "Good German skills, business trips twice a year.",
+        "Good German, fluent English.",
     ],
 )
 def test_asks_only_good_german(text):
@@ -41,6 +47,16 @@ def test_asks_only_good_german(text):
         "German is required.",
         "Gute Deutschkenntnisse.\nYou will present to customers in fluent German.",
         "We offer good coffee.",
+        # a higher level after a comma or in the next sentence
+        "Good German, level C1.",
+        "Good German, minimum level B2.",
+        "Good German. Mother tongue German preferred.",
+        # higher levels in other words
+        "Good German (business level) required.",
+        "Good German at mother tongue level.",
+        "Gute Deutschkenntnisse auf Geschäftsniveau",
+        # the "good" belongs to another skill
+        "You speak German and have good Python skills.",
         "",
     ],
 )
