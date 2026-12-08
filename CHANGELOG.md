@@ -4,6 +4,11 @@
 
 ### Added
 - `search_jobs` reports progress for each company board it reads.
+- The server reads outdated company boards in the background when it starts. Set `GERMAN_JOBS_WARMUP=0` to turn
+  this off.
+
+### Fixed
+- Requests that run side by side keep the one second gap per host, and two of them never download one page twice.
 
 ### Changed (breaking)
 - One server replaces the five. Start `germany-jobs-mcp` with no argument.
