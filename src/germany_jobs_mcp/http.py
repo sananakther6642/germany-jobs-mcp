@@ -22,7 +22,7 @@ _last_request: dict[str, float] = {}
 _USER_AGENT = f"germany-jobs-mcp/{__version__} (+https://github.com/sananakther6642/germany-jobs-mcp)"
 
 # Hosts we are allowed to contact (https only unless noted)
-_ALLOWED_HOSTS: set[str] = {
+ALLOWED_HOSTS: set[str] = {
     "www.arbeitnow.com",
     "boards-api.greenhouse.io",
     "api.ashbyhq.com",
@@ -64,7 +64,7 @@ def is_allowed_host(url: str) -> bool:
     if parsed.scheme != "https":
         return False
     host = parsed.netloc.lower()
-    if host in _ALLOWED_HOSTS:
+    if host in ALLOWED_HOSTS:
         return True
     return any(host.endswith(s) for s in _ALLOWED_SUFFIXES)
 
@@ -114,7 +114,15 @@ def _write_cache(url: str, text: str) -> None:
         pass  # the cache is optional
 
 
-def fetch(url: str, *, retries: int = 1, ttl: int = 0, delay: float = _HOST_DELAY, max_bytes: int = _SIZE_CAP) -> str:
+def fetch(
+    url: str,
+    *,
+    retries: int = 1,
+    ttl: int = 0,
+    delay: float = _HOST_DELAY,
+    max_bytes: int = _SIZE_CAP,
+    headers: dict[str, str] | None = None,
+) -> str:
     """Fetch url and return decoded text.
 
     Raises HttpError on bad status, oversized response, or blocked host/path.
@@ -129,7 +137,7 @@ def fetch(url: str, *, retries: int = 1, ttl: int = 0, delay: float = _HOST_DELA
         return _cache_file(url).read_text(encoding="utf-8")
 
     host = urlparse(url).netloc
-    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT, **(headers or {})})
     attempts = retries + 1
     last_err: Exception | None = None
     for attempt in range(attempts):

@@ -2,9 +2,9 @@
 
 <!-- mcp-name: io.github.sananakther6642/germany-jobs-mcp -->
 
-MCP servers that let an assistant search recent jobs in Germany, filtered for English-friendly and entry-level roles.
+An MCP server that lets an assistant search recent jobs in Germany, filtered for English-friendly and entry-level roles.
 
-Searching job sites by hand, or with one-off scripts, gives uneven results. Each search server here returns the same
+Searching job sites by hand, or with one-off scripts, gives uneven results. This server returns the same
 fields for every source, says what its filters dropped, and says what it could not check.
 
 ## Example
@@ -24,7 +24,7 @@ uvx germany-jobs-mcp --help
 ### Claude Code
 
 ```
-claude mcp add germany-jobs -- uvx germany-jobs-mcp all
+claude mcp add germany-jobs -- uvx germany-jobs-mcp
 ```
 
 ### Claude Desktop
@@ -36,7 +36,7 @@ Add to `claude_desktop_config.json`:
   "mcpServers": {
     "germany-jobs": {
       "command": "uvx",
-      "args": ["germany-jobs-mcp", "all"]
+      "args": ["germany-jobs-mcp"]
     }
   }
 }
@@ -44,22 +44,20 @@ Add to `claude_desktop_config.json`:
 
 Then ask, for example: "Find entry-level English software jobs in Germany posted this week."
 
-## Servers
+## Tools
 
-Each command is a stdio MCP server. `all` is the one most people want.
+One stdio server, started with `germany-jobs-mcp`.
 
-| Command | Searches | Tools |
-|---|---|---|
-| `germany-jobs-mcp all` | the three below, duplicates removed | `search_jobs`, `get_job` |
-| `germany-jobs-mcp boards` | company career boards | `search_jobs`, `get_job` |
-| `germany-jobs-mcp arbeitnow` | Arbeitnow | `search_jobs`, `get_job` |
-| `germany-jobs-mcp englishjobs` | englishjobs.de | `search_jobs` |
-| `germany-jobs-mcp tracker` | your own application database | `check_applied`, `list_applications` |
+| Tool | What it does |
+|---|---|
+| `search_jobs` | search all sources, or the ones named in `sources`, with duplicates removed |
+| `get_job` | one job by its id, with the full text where the source gives it |
+| `check_applied`, `list_applications` | read your own tracker (only when `GERMAN_JOBS_TRACKER_DB` is set) |
 
 ```mermaid
 flowchart LR
-    client[MCP client] --> all
-    all --> boards & arbeitnow & englishjobs
+    client[MCP client] --> server[germany-jobs]
+    server --> boards & arbeitnow & englishjobs
     boards & arbeitnow & englishjobs --> filters[filters]
     filters --> dedupe[remove duplicates]
     tracker[(your tracker, read-only)] -.-> dedupe
@@ -75,8 +73,9 @@ flowchart LR
 | `days` | `14` | 1 to 60 |
 | `english_only` | `true` | drop ads written in German or requiring German |
 | `entry_level` | `true` | drop senior, lead and management titles, internships, student and thesis posts, and ads asking 3 or more years |
-| `limit` | `25` (`10` for englishjobs) | 1 to 50 |
+| `limit` | `25` | 1 to 50 |
 | `new_only` | `false` | only jobs that no earlier search returned |
+| `sources` | all | any of `boards`, `arbeitnow`, `englishjobs` |
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
 language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
@@ -114,10 +113,16 @@ Set `GERMAN_JOBS_TRACKER_DB` to a SQLite file with a table
 `jobs(id, company, role, job_url, applied_date, status)`.
 
 - The file is opened read-only and no other column is selected.
-- `all` marks jobs you already applied to, matched by URL, or by company and a similar title. It never drops them.
+- `search_jobs` marks jobs you already applied to, matched by URL, or by company and a similar title. It never drops them.
 - The server sends the database nowhere, but your MCP client passes tool results to its model.
 
 For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--` in the `claude mcp add` command.
+
+## Federal Employment Agency
+
+This package does not search the Bundesagentur für Arbeit: its terms of use appear not to allow it. If you decide to
+use it anyway, a separate community server, [jobsuche-mcp-server](https://lib.rs/crates/jobsuche-mcp-server), can run
+next to this one. It is not part of this project and I have not reviewed it.
 
 ## Limits
 

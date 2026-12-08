@@ -1,8 +1,9 @@
-"""Search the public sources together, remove duplicates and mark applications."""
+"""Search the sources together, remove duplicates and mark applications."""
 
 import dataclasses
 import logging
 import os
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -57,6 +58,11 @@ def _mark_applied(jobs: list[Job]) -> None:
                 break
 
 
+def names(extra: Mapping[str, Any]) -> list[str]:
+    """Source names in order of preference between duplicates; snippet-only englishjobs comes last."""
+    return ["boards", "arbeitnow", *extra, "englishjobs"]
+
+
 def search(
     query: str = "",
     location: str = "Germany",
@@ -64,24 +70,28 @@ def search(
     english_only: bool = True,
     entry_level: bool = True,
     limit: int = 25,
+    sources: list[str] | None = None,
+    extra: Mapping[str, Any] | None = None,
 ) -> SearchResult:
-    """One search over boards, arbeitnow and englishjobs, title matches first, then newest."""
+    """One search over the chosen sources, title matches first, then newest."""
+    extra = extra or {}
     limit = max(1, min(limit, MOST))
     most = max(limit, _PER_SOURCE)
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
-    # order is the order of preference between duplicates
-    sources = [
-        ("boards", boards.search, most, full_text),
-        ("arbeitnow", arbeitnow.search, most, full_text),
-        ("englishjobs", englishjobs.search, limit, {}),
-    ]
+    runs = {
+        "boards": (boards.search, most, full_text),
+        "arbeitnow": (arbeitnow.search, most, full_text),
+        **{name: (module.search, most, {}) for name, module in extra.items()},
+        "englishjobs": (englishjobs.search, limit, {}),
+    }
+    chosen = [name for name in names(extra) if not sources or name in sources]
 
-    result = SearchResult()
+    result = SearchResult(sources_checked=chosen)
     found: list[Job] = []
-    with ThreadPoolExecutor(max_workers=len(sources)) as pool:
-        futures = [(name, pool.submit(run, *args, most, **extra)) for name, run, most, extra in sources]
+    with ThreadPoolExecutor(max_workers=len(chosen)) as pool:
+        futures = [(name, pool.submit(runs[name][0], *args, runs[name][1], **runs[name][2])) for name in chosen]
         for name, future in futures:
             try:
                 part = future.result()
@@ -116,8 +126,10 @@ def search(
     return result
 
 
-def get_job(job_id: str) -> dict[str, Any]:
+def get_job(job_id: str, extra: Mapping[str, Any] | None = None) -> dict[str, Any]:
     source = job_id.partition(":")[0]
+    if extra and source in extra:
+        return extra[source].get_job(job_id)
     if source == "boards":
         return boards.get_job(job_id)
     if source == "arbeitnow":

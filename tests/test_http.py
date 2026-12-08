@@ -123,3 +123,18 @@ def test_certificates_are_checked_against_the_system_trust_store():
     assert isinstance(context, truststore.SSLContext)
     assert context.verify_mode == ssl.CERT_REQUIRED
     assert context.check_hostname is True
+
+
+def test_extra_headers_are_sent_with_the_user_agent():
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = b"ok"
+    with patch.object(_opener, "open", return_value=response) as opened:
+        fetch("https://www.arbeitnow.com/x", headers={"X-API-Key": "abc"}, delay=0)
+    sent = dict(opened.call_args.args[0].header_items())
+    assert sent["X-api-key"] == "abc"
+    assert "User-agent" in sent
+
+
+def test_an_added_host_is_allowed(monkeypatch):
+    monkeypatch.setattr("germany_jobs_mcp.http.ALLOWED_HOSTS", {"private.example"})
+    assert is_allowed_host("https://private.example/x")
