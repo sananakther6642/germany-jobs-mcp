@@ -134,7 +134,8 @@ _PLAIN = r"\b(?:good|gut|gute[rnms]?)\b"
 _MORE = (
     r"\b(?:very\s+good|sehr\s+gut\w*|excellent|exzellent\w*|ausgezeichnet\w*|hervorragend\w*|outstanding|strong|solid|"
     r"advanced|professional|conversational|proficien\w*|fluen\w*|flie(?:ß|ss)end\w*|sicher\w*|verhandlungssicher\w*|"
-    r"native|muttersprach\w*|fundiert\w*|b1|b2|c1|c2)\b"
+    r"native|muttersprach\w*|mother[- ]tongue|fundiert\w*|business[- ](?:level|fluent)|full\s+professional|"
+    r"high\s+level|first[- ]class|perfe[ck]t\w*|einwandfrei\w*|geschäfts(?:niveau|fließend|sicher)\w*|b1|b2|c1|c2)\b"
 )
 # the level asked of English says nothing about German, so it is cut out first
 _ENGLISH = re.compile(
@@ -150,14 +151,28 @@ def _near_german(level: str) -> re.Pattern:
     return re.compile(rf"(?:{level}){gap}{german}|{german}{gap}(?:{level})", re.I)
 
 
-_GOOD_GERMAN, _MORE_GERMAN = _near_german(_PLAIN), _near_german(_MORE)
+_MORE_GERMAN = _near_german(_MORE)
+# "good" has to belong to German, not to another skill in the same sentence
+_GOOD_GERMAN = re.compile(
+    rf"{_PLAIN}\s+(?:(?:written\s+and\s+spoken|spoken\s+and\s+written|spoken|(?:working\s+)?knowledge\s+of|"
+    rf"command\s+of|level\s+of|(?:communication\s+)?skills\s+in|(?:sprach)?kenntnisse\s+(?:in|der))\s+)?"
+    rf"(?:the\s+)?(?:german\b|deutsch(?!land))|"
+    rf"\b(?:german|deutsch(?!land)\w*)\s*(?:[:(]|at\s+a)\s*{_PLAIN}",
+    re.I,
+)
+# words that can only mean a language level count anywhere in the rest of the sentence: "German, ideally C1"
+_GERMAN_THEN_LEVEL = re.compile(
+    r"\b(?:german\b|deutsch(?!land))[^.!?\n]{0,80}?(?<![\w-])(?:b1|b2|c1|c2|native|mother[- ]tongue|muttersprach\w*|"
+    r"fluen\w*|flie(?:ß|ss)end\w*|verhandlungssicher\w*|proficien\w*|business[- ](?:level|fluent))\b",
+    re.I,
+)
 
 
 def asks_only_good_german(text: str | None) -> bool:
     """True if the ad asks for good German and nowhere for a higher or a certified level."""
     text = re.sub(r"\b(mind|min)\.", r"\1", _GAP.sub(" ", text or ""), flags=re.I)  # not the end of a sentence
     text = _ENGLISH.sub(" ", text)
-    return bool(_GOOD_GERMAN.search(text)) and not _MORE_GERMAN.search(text)
+    return bool(_GOOD_GERMAN.search(text)) and not (_MORE_GERMAN.search(text) or _GERMAN_THEN_LEVEL.search(text))
 
 
 def good_german_is_enough(title: str, description: str) -> bool:
