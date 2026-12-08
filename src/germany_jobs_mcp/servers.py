@@ -2,9 +2,11 @@
 
 import os
 from collections.abc import Mapping
+from functools import partial
 from typing import Annotated, Any, Literal
 
-from mcp.server.mcpserver import MCPServer
+import anyio
+from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
 from germany_jobs_mcp import __version__, seen
@@ -55,7 +57,8 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         "jobs already applied to; they are not removed. A first search can take up to a minute. "
         "failures lists what could not be checked; a failure does not mean there are no jobs. " + _UNTRUSTED
     )
-    def search_jobs(
+    async def search_jobs(
+        ctx: Context,
         query: str = "",
         location: str = "Germany",
         days: Annotated[int, Field(ge=1, le=60)] = 14,
@@ -65,11 +68,23 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         new_only: bool = False,
         sources: list[source_name] | None = None,
     ) -> SearchResult:
-        return seen.search(
-            lambda most: combined.search(query, location, days, english_only, entry_level, most, sources, extra),
-            limit,
-            new_only,
+        loop = anyio.lowlevel.current_token()
+
+        def progress(done: int, total: int, company: str) -> None:
+            anyio.from_thread.run(ctx.report_progress, done, total, company, token=loop)
+
+        run = partial(
+            combined.search,
+            query,
+            location,
+            days,
+            english_only,
+            entry_level,
+            sources=sources,
+            extra=extra,
+            on_progress=progress,
         )
+        return await anyio.to_thread.run_sync(seen.search, lambda most: run(limit=most), limit, new_only)
 
     @server.tool(
         description="One job by the id from search_jobs. englishjobs ads have no full text here. " + _UNTRUSTED

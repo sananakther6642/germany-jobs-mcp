@@ -15,6 +15,7 @@ classifiers = [
     "Topic :: Internet",
 ]
 dependencies = [
+    "anyio>=4.11",  # from_thread.run with a token
     "mcp>=2,<3",
     "pydantic>=2.12",
     "truststore>=0.10",

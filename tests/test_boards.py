@@ -187,3 +187,11 @@ def test_german_rejects_are_handed_back():
     with patch.object(boards, "fetch", fake_fetch):
         boards.search(entry_level=False, companies=COMPANIES, german_rejects=rejects)
     assert sorted(j.id for j in rejects) == ["boards:acme-greenhouse:1", "boards:acme-lever:l1"]
+
+
+def test_progress_is_reported_once_per_company():
+    seen = []
+    with patch.object(boards, "fetch", fake_fetch):
+        boards.search(companies=COMPANIES, on_progress=lambda *step: seen.append(step))
+    assert [(done, total) for done, total, _ in seen] == [(n, 5) for n in range(1, 6)]
+    assert sorted(name for *_, name in seen) == sorted(c["name"] for c in COMPANIES)

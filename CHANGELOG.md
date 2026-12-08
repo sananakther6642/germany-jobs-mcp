@@ -2,6 +2,9 @@
 
 ## Unreleased (1.0.0)
 
+### Added
+- `search_jobs` reports progress for each company board it reads.
+
 ### Changed (breaking)
 - One server replaces the five. Start `germany-jobs-mcp` with no argument.
 - `search_jobs` takes `sources` to limit the search, and the response lists `sources_checked`.
