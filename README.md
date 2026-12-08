@@ -1,6 +1,22 @@
+<div align="center">
+
 # germany-jobs-mcp
 
+**Recent jobs in Germany. Searched in English. Run on your own machine.**
+
+[![PyPI](https://img.shields.io/pypi/v/germany-jobs-mcp)](https://pypi.org/project/germany-jobs-mcp/)
+[![CI](https://github.com/sananakther6642/germany-jobs-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/sananakther6642/germany-jobs-mcp/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://python.org)
+[![MCP](https://img.shields.io/badge/MCP-stdio-green.svg)](https://modelcontextprotocol.io)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/LICENSE)
+
+*Search company career boards · Filter ads that require German · Remove duplicates · Check your tracker · No accounts, no API keys*
+
+</div>
+
 <!-- mcp-name: io.github.sananakther6642/germany-jobs-mcp -->
+
+---
 
 An MCP server that lets an assistant search recent jobs in Germany, filtered for English-friendly and entry-level roles.
 
@@ -14,6 +30,8 @@ A real run on 2026-12-06 (version 0.1.2), shown as a table:
 ![search_jobs results for the query robotics, with the counts of filtered ads and one reported source limit](https://raw.githubusercontent.com/sananakther6642/germany-jobs-mcp/main/docs/demo.png)
 
 ## Install
+
+> These pages describe 1.0, which is not released yet. With the published 0.3.0, add `all` after `germany-jobs-mcp` in the commands below.
 
 You need [uv](https://docs.astral.sh/uv/). It runs the package from PyPI:
 
