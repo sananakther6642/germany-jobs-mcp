@@ -93,7 +93,7 @@ flowchart LR
 | `query` | `""` | every word must appear as a whole word in the title or text (in German ads, words of 5 or more letters also match inside longer words). `QA OR test automation` searches several roles. Title matches come first (for englishjobs, all words in the title, or together as a phrase in the snippet) |
 | `location` | `"Germany"` | Germany, or a city |
 | `days` | `14` | 1 to 60 |
-| `english_only` | `true` | drop ads written in German or requiring German |
+| `english_only` | `true` | drop ads written in German or requiring German (see `GERMAN_JOBS_GOOD_GERMAN`) |
 | `entry_level` | `true` | drop senior, lead and management titles, internships, student and thesis posts, and ads asking 3 or more years |
 | `limit` | `25` | 1 to 50 |
 | `new_only` | `false` | only jobs that no earlier search returned |
@@ -112,6 +112,13 @@ past jobs already seen (up to 1,000 matches), and counts the ones it hid under `
 
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
 **A failure does not mean there are no jobs.**
+
+## Good German (optional)
+
+Set `GERMAN_JOBS_GOOD_GERMAN=1` and `english_only` also keeps ads that ask for good German and no more, such as
+"good German skills" or "gute Deutschkenntnisse". Ads asking for very good, fluent, native or a certified level
+(B1 to C2) stay hidden. Such an ad loses no fit points for German, but it is always listed after the other jobs,
+whatever the sort.
 
 ## Fit score (optional)
 

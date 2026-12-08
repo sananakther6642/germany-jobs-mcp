@@ -1,8 +1,96 @@
 """Tests for the German-requirement detector."""
 
+import dataclasses
+import datetime as dt
+
 import pytest
 
-from germany_jobs_mcp.filters.german import german_required, title_requires_german
+from germany_jobs_mcp.filters.german import asks_only_good_german, german_required, title_requires_german
+from germany_jobs_mcp.sources.common import build_job, rank, rejected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Good German skills are required.",
+        "Good command of German and English.",
+        "Fluent English and good German.",
+        "German: good. English: fluent.",
+        "Du hast gute Deutschkenntnisse.",
+        "Gute Deutsch- und sehr gute Englischkenntnisse.",
+        "Sehr gute Englischkenntnisse und gute Deutschkenntnisse.",
+    ],
+)
+def test_asks_only_good_german(text):
+    assert asks_only_good_german(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Very good German skills.",
+        "Sehr gute Deutschkenntnisse.",
+        "Gute bis sehr gute Deutschkenntnisse.",
+        "Fluent German is required.",
+        "Good German (C1) is required.",
+        "German B2.",
+        "Gute Deutschkenntnisse (mind. B2).",
+        "Good German skills (min. B2).",
+        "Verhandlungssichere Deutschkenntnisse.",
+        "Native German speaker.",
+        "German is required.",
+        "Gute Deutschkenntnisse.\nYou will present to customers in fluent German.",
+        "We offer good coffee.",
+        "",
+    ],
+)
+def test_asks_for_more_than_good_german_or_none(text):
+    assert not asks_only_good_german(text)
+
+
+def _ad(description, title="Software Engineer"):
+    return build_job(
+        id="boards:acme:1",
+        title=title,
+        company="Acme",
+        location="Berlin",
+        posted=dt.date.today(),
+        date_origin="company",
+        source="boards",
+        url="https://example.org/1",
+        description=description,
+    )
+
+
+def _dropped(description, title="Software Engineer"):
+    job = _ad(description, title)
+    return rejected(job, description, query="", english_only=True, entry_level=False)
+
+
+def test_good_german_ads_are_hidden_unless_switched_on(monkeypatch):
+    assert _dropped("Good German skills are required.") == "english_only"
+    monkeypatch.setenv("GERMAN_JOBS_GOOD_GERMAN", "1")
+    assert _dropped("Good German skills are required.") is None
+    assert _dropped("Fluent German is required.") == "english_only"
+    assert _dropped("Good German skills.", title="Engineer - German Speaking") == "english_only"
+
+
+def test_good_german_costs_no_fit_points_when_switched_on(tmp_path, monkeypatch):
+    path = tmp_path / "profile.toml"
+    path.write_text('german = "A2"')
+    monkeypatch.setenv("GERMAN_JOBS_PROFILE", str(path))
+    monkeypatch.setenv("GERMAN_JOBS_GOOD_GERMAN", "1")
+    assert _ad("Good German skills are required.").fit["penalties"] == []
+    assert _ad("Fluent German is required.").fit["penalties"] == ["German required"]
+
+
+@pytest.mark.parametrize("sort", ["title", "newest", "fit"])
+def test_good_german_ads_come_after_all_others_when_switched_on(monkeypatch, sort):
+    # the German ad is the newer one and has the query in its title, so it would otherwise come first
+    german = _ad("Good German skills are required.", title="Python Developer")
+    other = dataclasses.replace(_ad("We use Java.", title="Analyst"), posted=dt.date.today() - dt.timedelta(days=9))
+    monkeypatch.setenv("GERMAN_JOBS_GOOD_GERMAN", "1")
+    assert sorted([german, other], key=rank("python", sort), reverse=True) == [other, german]
 
 
 # Previously missed phrases (must now pass)

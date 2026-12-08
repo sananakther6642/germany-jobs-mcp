@@ -2,11 +2,12 @@
 
 import datetime as dt
 import html
+import os
 import re
 from typing import Literal
 
 from germany_jobs_mcp.filters import fit
-from germany_jobs_mcp.filters.german import german_required, title_requires_german
+from germany_jobs_mcp.filters.german import german_required, good_german_is_enough, title_requires_german
 from germany_jobs_mcp.filters.other import (
     ad_language,
     is_entry_level_blocked,
@@ -88,15 +89,20 @@ def title_match(title: str, query: str) -> bool:
 
 
 def rank(query: str, sort: str = "title"):
-    """Sort key for reverse sorting. title: title matches first, then newest. newest. fit: best score first."""
+    """Sort key for reverse sorting. title: title matches first, then newest. newest. fit: best score first.
+
+    With GERMAN_JOBS_GOOD_GERMAN on, ads that involve German come after all the others, in every order.
+    """
+    german_last = os.environ.get("GERMAN_JOBS_GOOD_GERMAN") == "1"
 
     def key(job: Job):
+        first = not (german_last and (job.german_required or job.ad_language == "de"))
         posted = job.posted or dt.date.min
         if sort == "newest":
-            return (posted,)
+            return (first, posted)
         if sort == "fit":
-            return (job.fit["score"] if job.fit else -1, posted)
-        return (title_match(job.title, query), posted)
+            return (first, job.fit["score"] if job.fit else -1, posted)
+        return (first, title_match(job.title, query), posted)
 
     return key
 
@@ -108,5 +114,6 @@ def rejected(job: Job, description: str, *, query: str, english_only: bool, entr
     if entry_level and is_entry_level_blocked(job.title, description):
         return "entry_level"
     if english_only and (job.ad_language == "de" or job.german_required):
-        return "english_only"
+        if not good_german_is_enough(job.title, description):
+            return "english_only"
     return None
