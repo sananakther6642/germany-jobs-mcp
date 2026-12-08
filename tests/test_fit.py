@@ -177,3 +177,8 @@ def test_everyday_words_in_an_ad_are_not_skills(profile, text):
 def test_the_same_words_written_as_technologies_still_count(profile):
     text = "C, Spring, React, REST, Express, Embedded, Security, Assembly and Windows."
     assert len(fit.score(job(), text)["missing"]) == 9
+
+
+def test_a_letter_that_grows_when_lowercased_does_not_hide_later_skills(profile):
+    text = "We use React and REST."
+    assert fit.score(job(), f"Office in İstanbul. {text}")["missing"] == fit.score(job(), text)["missing"]

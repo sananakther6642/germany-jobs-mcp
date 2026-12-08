@@ -52,7 +52,7 @@ _EVERYDAY = {
 
 def _found(text: str, ad: bool = False) -> set[str]:
     pattern, names = _skills()
-    low = text.lower()
+    low = text.replace("İ", "I").lower()  # "İ" lowercases to two characters and would shift the positions
     return {
         skill
         for match in pattern.finditer(low)
