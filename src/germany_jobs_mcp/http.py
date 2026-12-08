@@ -21,6 +21,7 @@ _TIMEOUT = 20
 _HOST_DELAY = 1.0  # seconds between requests to one host
 _last_request: dict[str, float] = {}
 _turns = threading.Lock()
+_url_locks: dict[str, threading.Lock] = {}
 _USER_AGENT = f"germany-jobs-mcp/{__version__} (+https://github.com/sananakther6642/germany-jobs-mcp)"
 
 # Hosts we are allowed to contact (https only unless noted)
@@ -134,6 +135,15 @@ def fetch(
         raise HttpError(f"host not in allowlist: {urlparse(url).netloc}")
     _check_path(url)
 
+    # a second caller waits and then reads the cache, instead of asking again
+    # ponytail: one lock per URL, kept for the life of the process; processes do not share it
+    with _url_locks.setdefault(url, threading.Lock()):
+        return _cached_or_requested(url, retries, ttl, delay, max_bytes, headers)
+
+
+def _cached_or_requested(
+    url: str, retries: int, ttl: int, delay: float, max_bytes: int, headers: dict[str, str] | None
+) -> str:
     age = cache_age(url)
     if ttl and age is not None and age < ttl:
         return _cache_file(url).read_text(encoding="utf-8")

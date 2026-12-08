@@ -164,3 +164,8 @@ def test_two_threads_on_one_host_keep_the_gap(monkeypatch):
     monkeypatch.setitem(http._last_request, "api.lever.co", time.monotonic())
     first, second = sorted(_at_once([f"https://api.lever.co/v0/postings/{slug}" for slug in ("one", "two")], delay=0.3))
     assert second - first >= 0.15  # without the booking it is about 0
+
+
+def test_two_threads_asking_for_one_url_make_one_request():
+    url = "https://www.arbeitnow.com/api/job-board-api?page=2"
+    assert len(_at_once([url, url], delay=0)) == 1
