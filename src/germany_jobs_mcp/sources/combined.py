@@ -145,8 +145,8 @@ def search(
     """One search over the chosen sources, ordered as sort says (see rank)."""
     extra = extra or {}
     limit = max(1, min(limit, MOST))
-    # the best fit can be any ad, so the sources must not cut theirs short before it is scored
-    most = MOST if sort == "fit" else max(limit, _PER_SOURCE)
+    # the best fit or the newest can be any ad, so the sources must not cut theirs short by title
+    most = MOST if sort in ("fit", "newest") else max(limit, _PER_SOURCE)
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}

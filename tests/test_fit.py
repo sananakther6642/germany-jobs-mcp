@@ -144,3 +144,8 @@ def test_a_missing_semantic_extra_is_reported(profile, monkeypatch):
         result, _ = run([job()])
     assert result.jobs[0].fit["semantic"] is None
     assert "germany-jobs-mcp[semantic]" in result.failures[0].reason
+
+
+def test_sort_newest_also_looks_at_every_ad():
+    _, boards = run([], sort="newest", limit=5)
+    assert boards.call_args.args[5] == combined.MOST
