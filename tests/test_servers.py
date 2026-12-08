@@ -1,5 +1,6 @@
 """End-to-end through the MCP protocol, with the sources faked."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -100,3 +101,52 @@ def test_warm_up_starts_with_the_server_unless_switched_off(monkeypatch, setting
     with patch("germany_jobs_mcp.sources.boards.warm_up") as warm_up:
         tools_of(build())
     assert warm_up.call_count == calls
+
+
+def ask(server, method, *args):
+    async def run():
+        async with Client(server) as client:
+            return await getattr(client, method)(*args)
+
+    return anyio.run(run)
+
+
+def read(uri):
+    return ask(build(), "read_resource", uri).contents[0].text
+
+
+def test_resources_and_prompt_are_listed():
+    resources = {str(r.uri) for r in ask(build(), "list_resources").resources}
+    assert resources == {"germany-jobs://companies", "germany-jobs://profile"}
+    assert [p.name for p in ask(build(), "list_prompts").prompts] == ["daily_search"]
+
+
+def test_companies_resource_lists_the_searched_boards(monkeypatch, tmp_path):
+    own = tmp_path / "companies.toml"
+    own.write_text('only = true\n[[company]]\nname = "Acme"\nats = "ashby"\nslug = "acme"\n')
+    monkeypatch.setenv("GERMAN_JOBS_COMPANIES", str(own))
+    assert json.loads(read("germany-jobs://companies")) == [{"name": "Acme", "ats": "ashby", "slug": "acme"}]
+
+
+def test_profile_resource_shows_the_users_file(monkeypatch, tmp_path):
+    monkeypatch.delenv("GERMAN_JOBS_PROFILE", raising=False)
+    assert "GERMAN_JOBS_PROFILE" in read("germany-jobs://profile")
+    profile = tmp_path / "profile.toml"
+    profile.write_text('skills = ["python"]\n')
+    monkeypatch.setenv("GERMAN_JOBS_PROFILE", str(profile))
+    assert read("germany-jobs://profile") == 'skills = ["python"]\n'
+    monkeypatch.setenv("GERMAN_JOBS_PROFILE", str(tmp_path / "missing.toml"))
+    assert "cannot read" in read("germany-jobs://profile")
+
+
+@pytest.mark.parametrize("with_tracker", [False, True])
+def test_daily_search_prompt(monkeypatch, tmp_path, with_tracker):
+    monkeypatch.delenv(tracker.ENV, raising=False)
+    if with_tracker:
+        monkeypatch.setenv(tracker.ENV, str(tmp_path / "jobs.db"))
+    args = {"roles": "python OR test engineer", "city": "Munich"}
+    text = ask(build(), "get_prompt", "daily_search", args).messages[0].content.text
+    assert 'query="python OR test engineer"' in text
+    assert 'location="Munich"' in text
+    assert "new_only=true" in text
+    assert ("check_applied" in text) is with_tracker

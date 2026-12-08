@@ -72,6 +72,9 @@ One stdio server, started with `germany-jobs-mcp`.
 | `get_job` | one job by its id, with the full text where the source gives it |
 | `check_applied`, `list_applications` | read your own tracker (only when `GERMAN_JOBS_TRACKER_DB` is set) |
 
+It also has the resources `germany-jobs://companies` (the boards searched) and `germany-jobs://profile` (the TOML
+file named by `GERMAN_JOBS_PROFILE`), and a `daily_search` prompt that shows the jobs new since your last search.
+
 ```mermaid
 flowchart LR
     client[MCP client] --> server[germany-jobs]
