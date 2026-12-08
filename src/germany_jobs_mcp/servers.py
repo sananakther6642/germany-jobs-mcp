@@ -77,12 +77,14 @@ def _add_resources_and_prompt(server: MCPServer) -> None:
         return " ".join(steps)
 
 
-def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
+def build(extra_sources: Mapping[str, Any] | None = None, *, english_only: bool = True) -> MCPServer:
     """One server over the public sources.
 
     extra_sources maps a name to an object with search() and get_job(), for sources kept outside this package.
+    english_only is what search_jobs uses when the caller does not say.
     """
     extra = dict(extra_sources or {})
+    german = "drops" if english_only else "keeps"
     server = MCPServer("germany-jobs", version=__version__, log_level="WARNING", lifespan=_lifespan)
     source_name = Literal[tuple(combined.names(extra))]
 
@@ -93,7 +95,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         'With a query, title matches come first, then newest; separate several roles with OR. sort="newest" ignores '
         'titles. With a profile each job has a fit score out of 100 and sort="fit" puts the best first. '
         "new is false for jobs an earlier search returned; new_only=true hides those. "
-        "By default drops German-language or German-required ads and non-entry-level roles. englishjobs is "
+        f"By default {german} German-language or German-required ads and drops non-entry-level roles. englishjobs is "
         "checked by snippet only and needs a query or a city. If the user configured a tracker, applied shows "
         "jobs already applied to; they are not removed. A first search can take up to a minute. "
         "failures lists what could not be checked; a failure does not mean there are no jobs. " + _UNTRUSTED
@@ -103,7 +105,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         query: str = "",
         location: str = "Germany",
         days: Annotated[int, Field(ge=1, le=60)] = 14,
-        english_only: bool = True,
+        english_only: bool = english_only,
         entry_level: bool = True,
         limit: Annotated[int, Field(ge=1, le=50)] = 25,
         new_only: bool = False,

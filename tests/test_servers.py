@@ -32,6 +32,16 @@ def tools_of(server):
     return anyio.run(run)
 
 
+@pytest.mark.parametrize(
+    ("options", "default", "says"),
+    [({}, True, "drops German-language"), ({"english_only": False}, False, "keeps German-language")],
+)
+def test_a_server_can_choose_whether_german_ads_are_hidden_by_default(options, default, says):
+    (search,) = [t for t in tools_of(build(**options)) if t.name == "search_jobs"]
+    assert search.input_schema["properties"]["english_only"]["default"] is default
+    assert says in search.description
+
+
 def test_search_tools_over_mcp(monkeypatch):
     monkeypatch.delenv(tracker.ENV, raising=False)
     tools = tools_of(build())
