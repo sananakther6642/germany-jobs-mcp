@@ -13,6 +13,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+from germany_jobs_mcp.filters.german import good_german_is_enough
 from germany_jobs_mcp.models import Job
 
 ENV = "GERMAN_JOBS_PROFILE"
@@ -111,7 +112,8 @@ def score(job: Job, description: str) -> dict[str, Any] | None:
     points = 60 * len(matched) / len(asked) if asked else 0
     points += 25 if any(_has(title, role) for role in wanted["roles"]) else 0
     penalties = []
-    if job.german_required and wanted["german"] not in ("B2", "C1", "C2"):
+    beyond = wanted["german"] not in ("B2", "C1", "C2")
+    if job.german_required and beyond and not good_german_is_enough(job.title, description):
         points -= 40
         penalties.append("German required")
     if job.years_asked and job.years_asked > wanted["years"] + 1:

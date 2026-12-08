@@ -3,6 +3,7 @@
 ## Unreleased (1.0.0)
 
 ### Added
+- `GERMAN_JOBS_GOOD_GERMAN=1` keeps ads that ask for good German and no more, which `english_only` would drop.
 - 94 more company boards, 160 in all.
 - Fit scoring: with a profile named by `GERMAN_JOBS_PROFILE`, each job gets `fit` with a score out of 100, the
   skills matched and missing, and the penalties. `search_jobs` takes `sort` (`title`, `newest` or `fit`).

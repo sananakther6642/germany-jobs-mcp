@@ -41,6 +41,11 @@
           "isRequired": false
         },
         {
+          "name": "GERMAN_JOBS_GOOD_GERMAN",
+          "description": "Set to 1 to also keep ads that ask only for good German",
+          "isRequired": false
+        },
+        {
           "name": "GERMAN_JOBS_WARMUP",
           "description": "Set to 0 to stop the server reading company boards when it starts",
           "isRequired": false

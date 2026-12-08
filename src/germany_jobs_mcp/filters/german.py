@@ -4,6 +4,7 @@
 # Fixes: added plain "required/mandatory/essential" patterns and "speak German" pattern
 # to cover the 3 phrases the upstream missed.  Years pattern removed (handled in other.py).
 import functools
+import os
 import re
 
 _RED = re.compile(
@@ -127,3 +128,40 @@ def title_requires_german(title: str) -> str | None:
     """Return the matched phrase if the job title asks for a German speaker, else None."""
     m = _TITLE.search(title or "")
     return m.group(0) if m and not _OK.search(title) else None
+
+
+_PLAIN = r"\b(?:good|gut|gute[rnms]?)\b"
+_MORE = (
+    r"\b(?:very\s+good|sehr\s+gut\w*|excellent|exzellent\w*|ausgezeichnet\w*|hervorragend\w*|outstanding|strong|solid|"
+    r"advanced|professional|conversational|proficien\w*|fluen\w*|flie(?:ß|ss)end\w*|sicher\w*|verhandlungssicher\w*|"
+    r"native|muttersprach\w*|fundiert\w*|b1|b2|c1|c2)\b"
+)
+# the level asked of English says nothing about German, so it is cut out first
+_ENGLISH = re.compile(
+    rf"(?:{_MORE}|{_PLAIN})\s+(?:(?:written\s+and\s+spoken|command\s+of|knowledge\s+of)\s+)?(?:english|englisch)\w*|"
+    rf"\b(?:english|englisch)\w*\s*[:(]\s*(?:{_MORE}|{_PLAIN})",
+    re.I,
+)
+
+
+def _near_german(level: str) -> re.Pattern:
+    """The level and German in one clause, in either order."""
+    german, gap = r"\b(?:german\b|deutsch(?!land))", r"[^.!?;,\n]{0,40}?"
+    return re.compile(rf"(?:{level}){gap}{german}|{german}{gap}(?:{level})", re.I)
+
+
+_GOOD_GERMAN, _MORE_GERMAN = _near_german(_PLAIN), _near_german(_MORE)
+
+
+def asks_only_good_german(text: str | None) -> bool:
+    """True if the ad asks for good German and nowhere for a higher or a certified level."""
+    text = re.sub(r"\b(mind|min)\.", r"\1", _GAP.sub(" ", text or ""), flags=re.I)  # not the end of a sentence
+    text = _ENGLISH.sub(" ", text)
+    return bool(_GOOD_GERMAN.search(text)) and not _MORE_GERMAN.search(text)
+
+
+def good_german_is_enough(title: str, description: str) -> bool:
+    """Whether the user switched good-German ads on and this is one."""
+    if os.environ.get("GERMAN_JOBS_GOOD_GERMAN") != "1":
+        return False
+    return not title_requires_german(title) and asks_only_good_german(description)

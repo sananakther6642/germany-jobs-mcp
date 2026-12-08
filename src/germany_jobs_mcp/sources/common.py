@@ -6,7 +6,7 @@ import re
 from typing import Literal
 
 from germany_jobs_mcp.filters import fit
-from germany_jobs_mcp.filters.german import german_required, title_requires_german
+from germany_jobs_mcp.filters.german import german_required, good_german_is_enough, title_requires_german
 from germany_jobs_mcp.filters.other import (
     ad_language,
     is_entry_level_blocked,
@@ -108,5 +108,6 @@ def rejected(job: Job, description: str, *, query: str, english_only: bool, entr
     if entry_level and is_entry_level_blocked(job.title, description):
         return "entry_level"
     if english_only and (job.ad_language == "de" or job.german_required):
-        return "english_only"
+        if not good_german_is_enough(job.title, description):
+            return "english_only"
     return None
