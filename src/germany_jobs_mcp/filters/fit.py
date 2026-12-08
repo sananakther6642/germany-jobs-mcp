@@ -35,9 +35,29 @@ def _skills() -> tuple[re.Pattern, dict[str, list[str]]]:
     return re.compile(pattern), names
 
 
-def _found(text: str) -> set[str]:
+# skills that are also everyday words: in an ad the bare word counts only when written like the technology
+_EVERYDAY = {
+    "assembly": r"Assembly",
+    "c": r"(?<!Series )C(?!-)",
+    "embedded": r"Embedded",
+    "express": r"(?:(?<=[,/&] )|(?<=and )|(?<=[(/]))Express",
+    "react": r"React",
+    "rest": r"REST",
+    "security": r"Security",
+    "spring": r"Spring(?!\s+20\d\d)",
+    "windows": r"Windows",
+}
+
+
+def _found(text: str, ad: bool = False) -> set[str]:
     pattern, names = _skills()
-    return {skill for spelling in pattern.findall(text.lower()) for skill in names[spelling]}
+    low = text.lower()
+    return {
+        skill
+        for match in pattern.finditer(low)
+        if not (ad and (written := _EVERYDAY.get(match[0])) and not re.compile(written).match(text, match.start()))
+        for skill in names[match[0]]
+    }
 
 
 @functools.lru_cache(maxsize=4)
@@ -85,7 +105,7 @@ def score(job: Job, description: str) -> dict[str, Any] | None:
     if os.environ.get("GERMAN_JOBS_SEMANTIC") == "1":
         _texts[job.id] = f"{job.title}\n{description}"[:_TEXT]
     title, everything = job.title.lower(), f"{job.title}\n{description}".lower()
-    asked = _found(everything)
+    asked = _found(f"{job.title}\n{description}", ad=True)
     matched, missing = sorted(asked & wanted["have"]), sorted(asked - wanted["have"])
 
     points = 60 * len(matched) / len(asked) if asked else 0
