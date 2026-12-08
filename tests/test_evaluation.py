@@ -112,3 +112,49 @@ def test_score_without_positives_has_no_precision():
 def test_unlabelled_ads_stop_the_scoring():
     with pytest.raises(SystemExit, match="1 ad"):
         evaluate.score([{"id": "a", "text": "x"}], {})
+
+
+def test_a_second_round_leaves_out_the_ads_already_sampled():
+    first = collect.sample(pool(), seed=1)
+    second = collect.sample(pool(), seed=2, quota={("boards", "en"): 10}, dev=0, used=first)
+    assert len(second) == 10 and {a["split"] for a in second} == {"test"}
+    assert not {a["id"] for a in first} & {a["id"] for a in second}
+
+
+def test_fit_sample_takes_open_english_ads_with_a_wanted_title():
+    def ad(n, title, language="en", company="C"):
+        return {"id": str(n), "source": "boards", "company": f"{company}{n}", "title": title, "language": language}
+
+    ads = [ad(1, "Test Engineer"), ad(2, "Senior Test Engineer"), ad(3, "Test Engineer", "de"), ad(4, "Chef")]
+    assert [a["id"] for a in collect.fit_sample(ads, ["test"], used=[])] == ["1"]
+
+
+def test_fit_answers_are_recorded(tmp_path):
+    ads = [{"id": "a", "title": "t", "company": "c", "text": "x"}]
+    answers = iter(["x", "m"])
+    path = tmp_path / "fit.json"
+    label.run(ads, path, lambda _: next(answers), lambda _: None, label.FIT_ANSWERS, label.FIT_PROMPT)
+    assert json.loads(path.read_text()) == {"a": "maybe"}
+
+
+def test_precision_at_10_counts_what_the_best_scores_were_labelled(tmp_path, monkeypatch):
+    profile = tmp_path / "profile.toml"
+    profile.write_text('skills = ["python"]\nroles = []\n')
+    monkeypatch.setenv("GERMAN_JOBS_PROFILE", str(profile))
+    # 10 ads that ask for the one skill, 10 that ask for another
+    ads = [
+        {"id": f"{n:02}", "title": "Engineer", "company": "c", "text": "python" if n < 10 else "java"}
+        for n in range(20)
+    ]
+    labels = {a["id"]: "no" for a in ads} | {f"{n:02}": "apply" for n in range(6)} | {"07": "maybe"}
+    result = evaluate.fit_precision(ads, labels)
+    assert result == {"k": 10, "ads": 20, "apply": 0.6, "apply_or_maybe": 0.7, "apply_among_all": 0.3}
+
+
+def test_precision_at_10_needs_every_label_and_a_profile(monkeypatch):
+    ads = [{"id": "a", "title": "t", "company": "c", "text": "x"}]
+    with pytest.raises(SystemExit, match="not labelled"):
+        evaluate.fit_precision(ads, {})
+    monkeypatch.delenv("GERMAN_JOBS_PROFILE", raising=False)
+    with pytest.raises(SystemExit, match="GERMAN_JOBS_PROFILE"):
+        evaluate.fit_precision(ads, {"a": "no"})
