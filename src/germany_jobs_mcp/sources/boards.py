@@ -5,13 +5,16 @@ Only the companies listed in companies.toml, or in the user's own list, are quer
 
 import dataclasses
 import datetime as dt
+import itertools
 import json
 import logging
 import os
 import re
+import threading
 import time
 import tomllib
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from importlib import resources
 from pathlib import Path
@@ -258,8 +261,12 @@ def search(
     companies: list[dict[str, str]] | None = None,
     budget: float = _BUDGET,
     german_rejects: list[Job] | None = None,
+    on_progress: Callable[[int, int, str], None] | None = None,
 ) -> SearchResult:
-    """Search every listed company board, newest first."""
+    """Search every listed company board, newest first.
+
+    on_progress is called after each company with the number done, the total and its name.
+    """
     list_error = None
     if companies is None:
         try:
@@ -269,19 +276,26 @@ def search(
     cutoff = dt.date.today() - dt.timedelta(days=max(1, min(days, 60)))
     limit = max(1, min(limit, MOST))
     deadline = time.monotonic() + budget
+    done = itertools.count(1)
+    report = threading.Lock()  # the counts must reach the caller in order
+
+    def read(company: dict[str, str]) -> list | str:
+        age = cache_age(board_url(company))
+        if (age is None or age >= _TTL) and time.monotonic() > deadline:
+            return "not checked: time budget used up; search again to continue"
+        try:
+            return fetch_board(company)
+        except HttpError as e:
+            logger.warning("board %s failed: %s", company["slug"], e)
+            return str(e)
 
     def check(group: list[dict[str, str]]) -> list[tuple[dict[str, str], list | str]]:
-        out: list[tuple[dict[str, str], list | str]] = []
+        out = []
         for company in group:
-            age = cache_age(board_url(company))
-            if (age is None or age >= _TTL) and time.monotonic() > deadline:
-                out.append((company, "not checked: time budget used up; search again to continue"))
-                continue
-            try:
-                out.append((company, fetch_board(company)))
-            except HttpError as e:
-                logger.warning("board %s failed: %s", company["slug"], e)
-                out.append((company, str(e)))
+            out.append((company, read(company)))
+            if on_progress:
+                with report:
+                    on_progress(next(done), len(companies), company["name"])
         return out
 
     # one worker per system: systems run side by side, each is asked one board at a time

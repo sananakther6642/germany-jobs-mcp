@@ -3,7 +3,7 @@
 import dataclasses
 import logging
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -72,6 +72,7 @@ def search(
     limit: int = 25,
     sources: list[str] | None = None,
     extra: Mapping[str, Any] | None = None,
+    on_progress: Callable[[int, int, str], None] | None = None,
 ) -> SearchResult:
     """One search over the chosen sources, title matches first, then newest."""
     extra = extra or {}
@@ -80,8 +81,9 @@ def search(
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
+    progress = {"on_progress": on_progress} if on_progress else {}
     runs = {
-        "boards": (boards.search, most, full_text),
+        "boards": (boards.search, most, full_text | progress),
         "arbeitnow": (arbeitnow.search, most, full_text),
         **{name: (module.search, most, {}) for name, module in extra.items()},
         "englishjobs": (englishjobs.search, limit, {}),

@@ -70,3 +70,23 @@ def test_extra_source_is_searched_and_serves_get_job(monkeypatch):
     assert result["sources_checked"] == ["boards", "arbeitnow", "private", "englishjobs"]
     assert result["fetched_count"] == 3
     assert call(server, "get_job", {"job_id": "private:x"}).structured_content == {"id": "private:x"}
+
+
+def test_search_reports_board_progress(monkeypatch):
+    monkeypatch.delenv(tracker.ENV, raising=False)
+    steps = []
+
+    async def progress(done, total, message):
+        steps.append((done, total, message))
+
+    async def run():
+        async with Client(build()) as client:
+            return await client.call_tool("search_jobs", {"sources": ["boards"]}, progress_callback=progress)
+
+    acme = {"name": "Acme", "ats": "ashby", "slug": "acme"}
+    with (
+        patch("germany_jobs_mcp.sources.boards.load_companies", return_value=[acme]),
+        patch("germany_jobs_mcp.sources.boards.fetch_board", return_value=[]),
+    ):
+        assert not anyio.run(run).is_error
+    assert steps == [(1, 1, "Acme")]
