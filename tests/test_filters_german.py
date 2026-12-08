@@ -1,11 +1,12 @@
 """Tests for the German-requirement detector."""
 
+import dataclasses
 import datetime as dt
 
 import pytest
 
 from germany_jobs_mcp.filters.german import asks_only_good_german, german_required, title_requires_german
-from germany_jobs_mcp.sources.common import build_job, rejected
+from germany_jobs_mcp.sources.common import build_job, rank, rejected
 
 
 @pytest.mark.parametrize(
@@ -81,6 +82,15 @@ def test_good_german_costs_no_fit_points_when_switched_on(tmp_path, monkeypatch)
     monkeypatch.setenv("GERMAN_JOBS_GOOD_GERMAN", "1")
     assert _ad("Good German skills are required.").fit["penalties"] == []
     assert _ad("Fluent German is required.").fit["penalties"] == ["German required"]
+
+
+@pytest.mark.parametrize("sort", ["title", "newest", "fit"])
+def test_good_german_ads_come_after_all_others_when_switched_on(monkeypatch, sort):
+    # the German ad is the newer one and has the query in its title, so it would otherwise come first
+    german = _ad("Good German skills are required.", title="Python Developer")
+    other = dataclasses.replace(_ad("We use Java.", title="Analyst"), posted=dt.date.today() - dt.timedelta(days=9))
+    monkeypatch.setenv("GERMAN_JOBS_GOOD_GERMAN", "1")
+    assert sorted([german, other], key=rank("python", sort), reverse=True) == [other, german]
 
 
 # Previously missed phrases (must now pass)

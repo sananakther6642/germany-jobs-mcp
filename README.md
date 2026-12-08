@@ -117,7 +117,8 @@ The response also lists the number of ads read, how many each filter dropped, th
 
 Set `GERMAN_JOBS_GOOD_GERMAN=1` and `english_only` also keeps ads that ask for good German and no more, such as
 "good German skills" or "gute Deutschkenntnisse". Ads asking for very good, fluent, native or a certified level
-(B1 to C2) stay hidden. Such an ad also loses no fit points for German.
+(B1 to C2) stay hidden. Such an ad loses no fit points for German, but it is always listed after the other jobs,
+whatever the sort.
 
 ## Fit score (optional)
 

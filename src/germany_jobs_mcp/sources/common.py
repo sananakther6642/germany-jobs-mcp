@@ -2,6 +2,7 @@
 
 import datetime as dt
 import html
+import os
 import re
 from typing import Literal
 
@@ -88,15 +89,20 @@ def title_match(title: str, query: str) -> bool:
 
 
 def rank(query: str, sort: str = "title"):
-    """Sort key for reverse sorting. title: title matches first, then newest. newest. fit: best score first."""
+    """Sort key for reverse sorting. title: title matches first, then newest. newest. fit: best score first.
+
+    With GERMAN_JOBS_GOOD_GERMAN on, ads that involve German come after all the others, in every order.
+    """
+    german_last = os.environ.get("GERMAN_JOBS_GOOD_GERMAN") == "1"
 
     def key(job: Job):
+        first = not (german_last and (job.german_required or job.ad_language == "de"))
         posted = job.posted or dt.date.min
         if sort == "newest":
-            return (posted,)
+            return (first, posted)
         if sort == "fit":
-            return (job.fit["score"] if job.fit else -1, posted)
-        return (title_match(job.title, query), posted)
+            return (first, job.fit["score"] if job.fit else -1, posted)
+        return (first, title_match(job.title, query), posted)
 
     return key
 
