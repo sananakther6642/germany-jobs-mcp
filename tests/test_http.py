@@ -1,13 +1,16 @@
 """Tests for the HTTP helper (no network — monkey-patches urllib)."""
 
 import ssl
+import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock, patch
 
 import pytest
 import truststore
 
+from germany_jobs_mcp import http
 from germany_jobs_mcp.http import HttpError, _opener, _SafeRedirect, cache_age, fetch, is_allowed_host
 
 
@@ -138,3 +141,26 @@ def test_extra_headers_are_sent_with_the_user_agent():
 def test_an_added_host_is_allowed(monkeypatch):
     monkeypatch.setattr("germany_jobs_mcp.http.ALLOWED_HOSTS", {"private.example"})
     assert is_allowed_host("https://private.example/x")
+
+
+def _at_once(urls, delay):
+    """Fetch the urls in parallel against a slow fake and return when each request started."""
+    starts = []
+
+    def slow(request, timeout):
+        starts.append(time.monotonic())
+        time.sleep(0.05)
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"hello"
+        return response
+
+    with patch.object(_opener, "open", slow), ThreadPoolExecutor(len(urls)) as pool:
+        assert list(pool.map(lambda url: fetch(url, ttl=60, delay=delay), urls)) == ["hello"] * len(urls)
+    return starts
+
+
+def test_two_threads_on_one_host_keep_the_gap(monkeypatch):
+    # a request just made: both threads have to wait, and must not wake at the same moment
+    monkeypatch.setitem(http._last_request, "api.lever.co", time.monotonic())
+    first, second = sorted(_at_once([f"https://api.lever.co/v0/postings/{slug}" for slug in ("one", "two")], delay=0.3))
+    assert second - first >= 0.15  # without the booking it is about 0

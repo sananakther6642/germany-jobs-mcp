@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -19,6 +20,7 @@ _SIZE_CAP = 5 * 1024 * 1024  # 5 MB
 _TIMEOUT = 20
 _HOST_DELAY = 1.0  # seconds between requests to one host
 _last_request: dict[str, float] = {}
+_turns = threading.Lock()
 _USER_AGENT = f"germany-jobs-mcp/{__version__} (+https://github.com/sananakther6642/germany-jobs-mcp)"
 
 # Hosts we are allowed to contact (https only unless noted)
@@ -141,8 +143,9 @@ def fetch(
     attempts = retries + 1
     last_err: Exception | None = None
     for attempt in range(attempts):
-        time.sleep(max(0.0, _last_request.get(host, 0) + delay - time.monotonic()))
-        _last_request[host] = time.monotonic()
+        with _turns:  # book the turn before waiting for it, so two threads never get the same one
+            turn = _last_request[host] = max(time.monotonic(), _last_request.get(host, 0) + delay)
+        time.sleep(max(0.0, turn - time.monotonic()))
         try:
             with _opener.open(req, timeout=_TIMEOUT) as resp:
                 data = resp.read(max_bytes + 1)
