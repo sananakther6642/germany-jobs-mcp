@@ -34,14 +34,20 @@ def tools_of(server):
 def test_search_tools_over_mcp(monkeypatch):
     monkeypatch.delenv(tracker.ENV, raising=False)
     tools = tools_of(build())
-    assert {t.name for t in tools} == {"search_jobs", "get_job"}
+    assert {t.name for t in tools} == {"search_jobs", "get_job", "find_company"}
     assert all("untrusted" in t.description for t in tools)
     assert call(build(), "search_jobs", {"days": 999}).is_error
 
 
 def test_tracker_tools_only_with_a_tracker(monkeypatch, tmp_path):
     monkeypatch.setenv(tracker.ENV, str(tmp_path / "jobs.db"))
-    assert {t.name for t in tools_of(build())} == {"search_jobs", "get_job", "check_applied", "list_applications"}
+    assert {t.name for t in tools_of(build())} == {
+        "search_jobs",
+        "get_job",
+        "find_company",
+        "check_applied",
+        "list_applications",
+    }
 
 
 def test_sources_selects_what_is_searched(monkeypatch):

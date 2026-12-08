@@ -69,18 +69,28 @@ def _packaged() -> list[dict[str, str]]:
     return tomllib.loads(text).get("company", [])
 
 
+def own_list() -> Path:
+    """The user's company list: the file named by ENV, else companies.toml in the config folder."""
+    if path := os.environ.get(ENV):
+        return Path(path)
+    root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return root / "germany-jobs-mcp" / "companies.toml"
+
+
 def load_companies() -> list[dict[str, str]]:
-    """The packaged list, after the user's own from the file named by ENV. Raises ValueError for a bad file."""
-    path = os.environ.get(ENV)
-    if not path:
+    """The packaged list, after the user's own. Raises ValueError for a bad file."""
+    path = own_list()
+    named = os.environ.get(ENV)
+    if not named and not path.is_file():
         return _packaged()
     try:
-        data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
         own = data.get("company", [])
         for company in own:
             check_company(company)
     except (OSError, AttributeError, TypeError, tomllib.TOMLDecodeError) as e:
-        raise ValueError(f"cannot read the file named by {ENV}: {e}") from e
+        what = f"the file named by {ENV}" if named else str(path)
+        raise ValueError(f"cannot read {what}: {e}") from e
     if data.get("only") is True:
         return own
     listed = {(c["ats"], c["slug"]) for c in own}
@@ -208,7 +218,7 @@ _PARSERS = {
 }
 
 
-def _read(url: str, company: dict[str, str]) -> list[dict[str, Any]]:
+def read_feed(url: str, company: dict[str, str]) -> list[dict[str, Any]]:
     body = fetch(url, ttl=_TTL, max_bytes=_MAX_BYTES)
     try:
         return _PARSERS[company["ats"]](body, company["slug"])
@@ -219,10 +229,10 @@ def _read(url: str, company: dict[str, str]) -> list[dict[str, Any]]:
 def fetch_board(company: dict[str, str]) -> list[dict[str, Any]]:
     """All ads of one company. Raises HttpError if it cannot be read or understood."""
     url = board_url(company)
-    jobs = _read(url, company)
+    jobs = read_feed(url, company)
     if company["ats"] == "personio" and not all(j["description"] for j in jobs):
         # ads without an English version are empty in the English feed
-        default = {j["key"]: j["description"] for j in _read(url.split("?")[0], company)}
+        default = {j["key"]: j["description"] for j in read_feed(url.split("?")[0], company)}
         for job in jobs:
             job["description"] = job["description"] or default.get(job["key"], "")
     if company.get("host") == "com" and company["ats"] == "personio":
