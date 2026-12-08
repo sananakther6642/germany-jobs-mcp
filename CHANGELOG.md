@@ -6,7 +6,8 @@
 - `GERMAN_JOBS_GOOD_GERMAN=1` keeps ads that ask for good German and no more, which `english_only` would drop. They are listed after the other jobs.
 - 94 more company boards, 160 in all.
 - Fit scoring: with a profile named by `GERMAN_JOBS_PROFILE`, each job gets `fit` with a score out of 100, the
-  skills matched and missing, and the penalties. `search_jobs` takes `sort` (`title`, `newest` or `fit`).
+  skills matched and missing, and the penalties. `search_jobs` takes `sort` (`title`, `newest` or `fit`). The score is experimental: on 50 hand-marked ads its top
+  10 did no better than a random pick (see the README).
 - Optional extra `germany-jobs-mcp[semantic]` mixes a local text embedding into the score
   (`GERMAN_JOBS_SEMANTIC=1`).
 - `get_job` shows the full text of an englishjobs ad when the company's own board has it, in `full_text_from`.
