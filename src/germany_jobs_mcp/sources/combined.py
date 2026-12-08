@@ -1,22 +1,83 @@
 """Search the sources together, remove duplicates and mark applications."""
 
 import dataclasses
+import datetime as dt
+import json
 import logging
 import os
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
+from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources import arbeitnow, boards, englishjobs, tracker
-from germany_jobs_mcp.sources.common import MOST, rank
+from germany_jobs_mcp.sources import arbeitnow, boards, discover, englishjobs, tracker
+from germany_jobs_mcp.sources.common import MOST, build_job, rank
 
 logger = logging.getLogger(__name__)
 
 _PER_SOURCE = 50  # at least this many from each source, so that duplicates are found before the final cut
-# ponytail: kept for the life of the process, so get_job can answer for englishjobs ids
-_englishjobs_seen: dict[str, Job] = {}
+_KEEP_DAYS = 14  # englishjobs has no page per ad that may be read, so get_job answers from what search saw
+
+
+def _store() -> Path:
+    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return root / "germany-jobs-mcp" / "englishjobs.json"
+
+
+def _stored() -> dict[str, dict[str, Any]]:
+    oldest = (dt.date.today() - dt.timedelta(days=_KEEP_DAYS)).isoformat()
+    try:
+        data = json.loads(_store().read_text(encoding="utf-8"))
+        return {key: row for key, row in data.items() if row["day"] >= oldest}
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return {}
+
+
+def _remember(jobs: list[Job]) -> None:
+    if not jobs:
+        return
+    today = dt.date.today().isoformat()
+    rows = _stored() | {job.id: dataclasses.asdict(job) | {"day": today} for job in jobs}
+    try:
+        _store().parent.mkdir(parents=True, exist_ok=True)
+        tmp = _store().with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(rows, default=str), encoding="utf-8")
+        tmp.replace(_store())
+    except OSError:
+        pass  # the store is optional
+
+
+def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
+    """The ad as search saw it, with the full text from the company's own board when one holds it."""
+    posted = dt.date.fromisoformat(row["posted"]) if row["posted"] else None
+    data = {key: value for key, value in row.items() if key != "day"} | {"posted": posted}
+    try:
+        answer = discover.find(row["company"])
+        for ad in boards.fetch_board(answer["company"]) if answer["found"] else []:
+            if similar_title(ad["title"], row["title"]) and same_city(ad["location"], row["location"]):
+                # judge the ad again: the snippet hid most of it
+                keys = ("title", "company", "location", "date_origin", "source", "url")
+                job = build_job(
+                    id=job_id, posted=posted, description=ad["description"], **{key: row[key] for key in keys}
+                )
+                return (
+                    data
+                    | dataclasses.asdict(job)
+                    | {
+                        "new": row["new"],
+                        "also_on": row["also_on"],
+                        "applied": row["applied"],
+                        "description": ad["description"],
+                        "full_text_from": ad["url"],
+                    }
+                )
+    except (HttpError, ValueError) as e:
+        logger.warning("no full ad for %s: %s", job_id, e)
+    note = "The company's own board does not show this ad. Open the url to read it."
+    return data | {"description": note}
 
 
 def _is_duplicate(job: Job, kept: Job) -> bool:
@@ -109,7 +170,7 @@ def search(
             if part.cache_age_seconds is not None:
                 result.cache_age_seconds = max(result.cache_age_seconds or 0, part.cache_age_seconds)
 
-    _englishjobs_seen.update({j.id: j for j in found if j.source == "englishjobs"})
+    _remember([j for j in found if j.source == "englishjobs"])
     kept = _drop_rejected(found, rejects)
     if len(kept) < len(found):
         result.dropped["english_only"] = result.dropped.get("english_only", 0) + len(found) - len(kept)
@@ -136,7 +197,6 @@ def get_job(job_id: str, extra: Mapping[str, Any] | None = None) -> dict[str, An
         return boards.get_job(job_id)
     if source == "arbeitnow":
         return arbeitnow.get_job(job_id)
-    if job := _englishjobs_seen.get(job_id):
-        note = "Full text unavailable for englishjobs. Open the url to read the ad."
-        return dataclasses.asdict(job) | {"description": note}
+    if row := _stored().get(job_id):
+        return _englishjobs_job(job_id, row)
     raise ValueError(f"unknown job id: {job_id!r}")
