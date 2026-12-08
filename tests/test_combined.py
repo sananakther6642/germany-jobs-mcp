@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
+from germany_jobs_mcp.dedupe import same_title
 from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import SearchResult, SourceFailure
 from germany_jobs_mcp.sources import combined
@@ -250,3 +251,20 @@ def test_stored_ads_survive_searches_that_run_at_the_same_time():
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(keep, range(0, 80, 20)))
     assert len(combined._stored()) == 80
+
+
+@pytest.mark.parametrize(
+    "marked",
+    [
+        "Software Engineer (gn*)",
+        "Software Engineer (f/m/div)",
+        "Software Engineer - all genders",
+        "Software Engineer:in",
+    ],
+)
+def test_same_title_ignores_other_gender_markers(marked):
+    assert same_title(marked, "Software Engineer")
+
+
+def test_same_title_still_tells_roles_apart():
+    assert not same_title("Software Engineer Intern", "Software Engineer")
