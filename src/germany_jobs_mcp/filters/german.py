@@ -154,15 +154,16 @@ def _near_german(level: str) -> re.Pattern:
 _MORE_GERMAN = _near_german(_MORE)
 # "good" has to belong to German, not to another skill in the same sentence
 _GOOD_GERMAN = re.compile(
-    rf"{_PLAIN}\s+(?:(?:written\s+and\s+spoken|spoken\s+and\s+written|(?:working\s+)?knowledge\s+of|command\s+of|"
-    rf"communication\s+skills\s+in|kenntnisse\s+(?:in|der))\s+)?(?:the\s+)?(?:german\b|deutsch(?!land))|"
-    rf"\b(?:german|deutsch(?!land)\w*)\s*[:(]\s*{_PLAIN}",
+    rf"{_PLAIN}\s+(?:(?:written\s+and\s+spoken|spoken\s+and\s+written|spoken|(?:working\s+)?knowledge\s+of|"
+    rf"command\s+of|level\s+of|(?:communication\s+)?skills\s+in|(?:sprach)?kenntnisse\s+(?:in|der))\s+)?"
+    rf"(?:the\s+)?(?:german\b|deutsch(?!land))|"
+    rf"\b(?:german|deutsch(?!land)\w*)\s*(?:[:(]|at\s+a)\s*{_PLAIN}",
     re.I,
 )
-# a certificate level named after a comma: "German, minimum level B2"
+# words that can only mean a language level count anywhere in the rest of the sentence: "German, ideally C1"
 _GERMAN_THEN_LEVEL = re.compile(
-    r"\b(?:german|deutsch(?!land))[\w -]*,\s*(?:(?:minimum|min|at least|mind|mindestens)\s+)?"
-    r"(?:(?:level|niveau)\s+)?(?:b1|b2|c1|c2)\b",
+    r"\b(?:german\b|deutsch(?!land))[^.!?\n]{0,80}?(?<![\w-])(?:b1|b2|c1|c2|native|mother[- ]tongue|muttersprach\w*|"
+    r"fluen\w*|flie(?:ß|ss)end\w*|verhandlungssicher\w*|proficien\w*|business[- ](?:level|fluent))\b",
     re.I,
 )
 

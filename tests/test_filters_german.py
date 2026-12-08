@@ -25,6 +25,12 @@ from germany_jobs_mcp.sources.common import build_job, rank, rejected
         "Gute Kenntnisse in Deutsch und Englisch.",
         "Good German skills, business trips twice a year.",
         "Good German, fluent English.",
+        "Good spoken German.",
+        "Good skills in German.",
+        "Good level of German.",
+        "German at a good level.",
+        "Gute Sprachkenntnisse in Deutsch.",
+        "Good German skills, strong Python and cloud-native experience.",
     ],
 )
 def test_asks_only_good_german(text):
@@ -55,6 +61,16 @@ def test_asks_only_good_german(text):
         "Good German (business level) required.",
         "Good German at mother tongue level.",
         "Gute Deutschkenntnisse auf Geschäftsniveau",
+        # a higher level later in the same sentence
+        "Good German skills, ideally C1.",
+        "Good German, preferably native.",
+        "Good German skills; C1 level is required.",
+        "Gute Deutschkenntnisse, idealerweise C1",
+        "Good German skills, ideally at C1 level.",
+        "Good German, ideally business fluent.",
+        "Good German skills, preferably fluent.",
+        "Good German, business proficiency.",
+        "Good German, which means C1.",
         # the "good" belongs to another skill
         "You speak German and have good Python skills.",
         "",
