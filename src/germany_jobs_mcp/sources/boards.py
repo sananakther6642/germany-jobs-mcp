@@ -301,6 +301,7 @@ def search(
     budget: float = _BUDGET,
     german_rejects: list[Job] | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
+    stop: threading.Event | None = None,
 ) -> SearchResult:
     """Search every listed company board, newest first.
 
@@ -319,6 +320,8 @@ def search(
     report = threading.Lock()  # the counts must reach the caller in order
 
     def read(company: dict[str, str]) -> list | str:
+        if stop and stop.is_set():
+            return "not checked: search cancelled"
         if _is_stale(company) and time.monotonic() > deadline:
             return "not checked: time budget used up; search again to continue"
         try:

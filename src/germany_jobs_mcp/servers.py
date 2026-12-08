@@ -2,6 +2,7 @@
 
 import json
 import os
+import threading
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from functools import partial
@@ -111,8 +112,13 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
     ) -> SearchResult:
         loop = anyio.lowlevel.current_token()
 
+        stop = threading.Event()  # a worker thread cannot be cancelled, it has to look
+
         def progress(done: int, total: int, company: str) -> None:
-            anyio.from_thread.run(ctx.report_progress, done, total, company, token=loop)
+            try:
+                anyio.from_thread.run(ctx.report_progress, done, total, company, token=loop)
+            except RuntimeError:  # the server is closing
+                stop.set()
 
         run = partial(
             combined.search,
@@ -125,8 +131,20 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
             extra=extra,
             on_progress=progress,
             sort=sort,
+            stop=stop,
         )
-        return await anyio.to_thread.run_sync(seen.search, lambda most: run(limit=most), limit, new_only)
+
+        def once(most: int) -> SearchResult:
+            result = run(limit=most)
+            if stop.is_set():
+                raise RuntimeError("search cancelled")  # ads nobody saw must not be remembered as seen
+            return result
+
+        try:
+            return await anyio.to_thread.run_sync(seen.search, once, limit, new_only, abandon_on_cancel=True)
+        except anyio.get_cancelled_exc_class():
+            stop.set()
+            raise
 
     @server.tool(
         description="One job by the id from search_jobs. For an englishjobs ad the full text comes from the company's "

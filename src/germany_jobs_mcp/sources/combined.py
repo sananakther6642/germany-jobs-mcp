@@ -141,6 +141,7 @@ def search(
     extra: Mapping[str, Any] | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
     sort: str = "title",
+    stop: threading.Event | None = None,
 ) -> SearchResult:
     """One search over the chosen sources, ordered as sort says (see rank)."""
     extra = extra or {}
@@ -150,7 +151,7 @@ def search(
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
-    progress = {"on_progress": on_progress} if on_progress else {}
+    progress = {k: v for k, v in (("on_progress", on_progress), ("stop", stop)) if v}
     runs = {
         "boards": (boards.search, most, full_text | progress),
         "arbeitnow": (arbeitnow.search, most, full_text),
