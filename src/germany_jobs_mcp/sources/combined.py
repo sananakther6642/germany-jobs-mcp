@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
+from germany_jobs_mcp.dedupe import company_key, same_city, same_title, similar_title
 from germany_jobs_mcp.filters import fit
 from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
@@ -58,7 +58,7 @@ def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
     try:
         answer = discover.find(row["company"])
         for ad in boards.fetch_board(answer["company"]) if answer["found"] else []:
-            if similar_title(ad["title"], row["title"]) and same_city(ad["location"], row["location"]):
+            if same_title(ad["title"], row["title"]) and same_city(ad["location"], row["location"]):
                 # judge the ad again: the snippet hid most of it
                 keys = ("title", "company", "location", "date_origin", "source", "url")
                 job = build_job(
