@@ -3,10 +3,12 @@
 import datetime as dt
 import json
 import time
+import urllib.error
 from unittest.mock import patch
 
 import pytest
 
+from germany_jobs_mcp import http
 from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.sources import boards, discover
 
@@ -129,3 +131,15 @@ def test_add_keeps_what_the_users_file_already_holds(tmp_path, monkeypatch):
 def test_a_name_or_an_address_is_required():
     with pytest.raises(ValueError):
         discover.find()
+
+
+def test_a_busy_site_is_not_asked_twice():
+    asked = []
+
+    def open_(request, timeout=None):
+        asked.append(request.full_url)
+        raise urllib.error.HTTPError(request.full_url, 429, "busy", {}, None)
+
+    with patch.object(http._opener, "open", open_):
+        assert discover.find("Nobody Knows GmbH")["found"] is False
+    assert len(asked) == 5

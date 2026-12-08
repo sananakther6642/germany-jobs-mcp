@@ -218,8 +218,8 @@ _PARSERS = {
 }
 
 
-def read_feed(url: str, company: dict[str, str]) -> list[dict[str, Any]]:
-    body = fetch(url, ttl=_TTL, max_bytes=_MAX_BYTES)
+def read_feed(url: str, company: dict[str, str], retries: int = 1) -> list[dict[str, Any]]:
+    body = fetch(url, retries=retries, ttl=_TTL, max_bytes=_MAX_BYTES)
     try:
         return _PARSERS[company["ats"]](body, company["slug"])
     except (ValueError, KeyError, TypeError, AttributeError, ET.ParseError) as e:
