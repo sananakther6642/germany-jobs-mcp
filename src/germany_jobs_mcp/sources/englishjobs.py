@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import alternatives, build_job, rejected
+from germany_jobs_mcp.sources.common import MOST, alternatives, build_job, matches_query, rejected, title_match
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +108,15 @@ def _build(row: dict[str, Any]) -> Job:
     return dataclasses.replace(job, german_required=True if job.german_required else None)
 
 
+def _is_about(title: str, snippet: str, query: str) -> bool:
+    """The site matches loosely: want every word in the title, or the words together in the snippet."""
+    if not query.strip() or title_match(title, query):
+        return True
+    phrase = r"\W+".join(map(re.escape, query.split()))
+    # title and snippet are checked apart, so a phrase cannot span the two
+    return matches_query("", snippet, query) and re.search(phrase, snippet, re.I) is not None
+
+
 def search(
     query: str = "",
     location: str = "Germany",
@@ -131,7 +140,7 @@ def search(
     if len(roles) > 5:
         result.failures.append(SourceFailure("englishjobs", "only the first 5 roles were searched"))
     result.jobs.sort(key=lambda j: j.posted or dt.date.min, reverse=True)
-    del result.jobs[max(1, min(limit, 50)) :]
+    del result.jobs[max(1, min(limit, MOST)) :]
     return result
 
 
@@ -140,7 +149,7 @@ def _search_one(
 ) -> SearchResult:
     """One query, stopping once enough jobs passed."""
     days = max(1, min(days, 60))
-    limit = max(1, min(limit, 50))
+    limit = max(1, min(limit, MOST))
     today = dt.date.today()
     cutoff = today - dt.timedelta(days=days)
     result = SearchResult()
@@ -170,8 +179,12 @@ def _search_one(
                     if identity in seen:
                         continue
                     seen.add(identity)
-                    # the site has already matched the query against the full ad
-                    reason = rejected(job, row["snippet"], query="", english_only=english_only, entry_level=entry_level)
+                    if _is_about(job.title, row["snippet"], query):
+                        reason = rejected(
+                            job, row["snippet"], query="", english_only=english_only, entry_level=entry_level
+                        )
+                    else:
+                        reason = "query"
                     if not reason:
                         result.jobs.append(job)
                         continue

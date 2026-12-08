@@ -78,7 +78,7 @@ def test_alternative_jobs_are_not_results():
 
 def test_filters_old_and_senior():
     old = TODAY - dt.timedelta(days=30)
-    with serve(page(block("a1", title="Senior Developer"), block("a2"), block("a3", title="Tester", day=old))):
+    with serve(page(block("a1", title="Senior Python Developer"), block("a2"), block("a3", title="Tester", day=old))):
         result = englishjobs.search("python")
     assert [j.id.split(":")[-1] for j in result.jobs] == ["a2"]
     assert result.dropped == {"entry_level": 1, "date": 1}
@@ -137,7 +137,30 @@ def test_paths_blocked_by_robots_are_never_fetched(path):
 
 def test_each_role_is_searched_and_results_are_not_repeated():
     urls = []
-    with serve(page(block("a1")), urls=urls):
+    with serve(page(block("a1", snippet="QA and tester duties.")), urls=urls):
         result = englishjobs.search("qa OR tester", entry_level=False)
     assert {u.split("/jobs/")[1].split("?")[0] for u in urls} == {"qa", "tester"}
     assert len(result.jobs) == 1
+
+
+def test_result_without_the_query_in_title_or_snippet_is_dropped():
+    body = page(
+        block("a1", title="Orbital Welder", snippet="Weld pipes."),
+        block("a2", title="QA Engineer", snippet="Check releases."),
+        block("a3", title="Engineer", snippet="You will own QA for our app."),
+    )
+    with serve(body):
+        result = englishjobs.search("qa", entry_level=False)
+    assert [job.title for job in result.jobs] == ["QA Engineer", "Engineer"]
+    assert result.dropped["query"] == 1
+
+
+def test_words_far_apart_in_the_snippet_are_not_enough():
+    body = page(
+        block("a1", title="Metallurgist", snippet="Analyze test results and explore automation."),
+        block("a2", title="Engineer", snippet="You will build test automation."),
+        block("a3", title="Automation Test Engineer", snippet="Join us."),
+    )
+    with serve(body):
+        result = englishjobs.search("test automation", entry_level=False)
+    assert [job.title for job in result.jobs] == ["Engineer", "Automation Test Engineer"]

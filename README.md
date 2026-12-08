@@ -70,19 +70,43 @@ flowchart LR
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `query` | `""` | every word must appear as a whole word in the title or text (in German ads, words of 5 or more letters also match inside longer words). `QA OR test automation` searches several roles. Title matches come first (englishjobs does its own matching) |
+| `query` | `""` | every word must appear as a whole word in the title or text (in German ads, words of 5 or more letters also match inside longer words). `QA OR test automation` searches several roles. Title matches come first (for englishjobs, all words in the title, or together as a phrase in the snippet) |
 | `location` | `"Germany"` | Germany, or a city |
 | `days` | `14` | 1 to 60 |
 | `english_only` | `true` | drop ads written in German or requiring German |
 | `entry_level` | `true` | drop senior, lead and management titles, internships, student and thesis posts, and ads asking 3 or more years |
 | `limit` | `25` (`10` for englishjobs) | 1 to 50 |
+| `new_only` | `false` | only jobs that no earlier search returned |
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
-language, `german_required` with the matched phrase, years asked, seniority and any work-permit phrase. Unknown
+language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
+(pay in euros, quoted from the ad text; monthly and hourly pay end in "per month" or "per hour", and most ads
+state none). Unknown
 values are `null` or `"unknown"`, and such jobs are kept.
+
+`new` is `false` for a job that an earlier search already returned. The history is a file of hashed job keys in the
+cache folder (`~/.cache/germany-jobs-mcp/seen.json`), kept for 90 days. Delete it to start over. `new_only` looks
+past jobs already seen (up to 1,000 matches), and counts the ones it hid under `seen`.
 
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
 **A failure does not mean there are no jobs.**
+
+## Your own companies (optional)
+
+Set `GERMAN_JOBS_COMPANIES` to a TOML file to search companies in your field:
+
+```toml
+# only = true   # search just these, not the built-in list
+
+[[company]]
+name = "Example GmbH"
+ats = "personio"   # greenhouse, ashby, lever, recruitee or personio
+slug = "example"   # the company's part of its job board address
+# host = "com"     # personio on .com, or "eu" for lever in the EU
+```
+
+Only these five job board systems can be named, so the file cannot send requests to other sites. If the file
+cannot be read, `failures` says so and the built-in list is searched.
 
 ## Tracker (optional)
 
@@ -155,7 +179,7 @@ for anything commercial.
 | Personio | public XML feed that an employer switches on | Documented for the employer's own website; third-party use is not explicitly granted. |
 
 The servers send an identifying User-Agent, pause between requests to one host, cache results, and refuse any host
-that is not listed. They never log in, apply or send messages, and the only files they write are their cache.
+that is not listed. They never log in, apply or send messages, and the only files they write are their cache and search history.
 
 ## Development
 

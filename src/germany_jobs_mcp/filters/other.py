@@ -128,3 +128,75 @@ def permit_phrase(text: str) -> str | None:
     """Return the matched permit-phrase if found, else None. Flag only, never drops."""
     m = _PERMIT.search(text or "")
     return m.group(0) if m else None
+
+
+# a yearly amount: 55,000 / 55.000 / 55 000 / 55000 / 55k
+_AMOUNT = r"(?<![\d.,])(?:\d{2,3}(?:[.,\u00a0 ]\d{3}|000)|\d{2,3}(?: ?[kK](?![A-Za-z]))?)(?![\d]|[.,]\d)"
+_EUR = r"(?:€|EUR(?![A-Za-z])|Euro(?![A-Za-z]))"
+_PAY = re.compile(
+    rf"(?:{_EUR} ?)?{_AMOUNT}(?: ?{_EUR})?"
+    rf"(?: ?(?:-|–|—|to|bis|and|und) ?(?:{_EUR} ?)?{_AMOUNT})?(?: ?{_EUR})?"
+)
+# only believed next to words about pay, so that budgets and funding are not read as salaries
+_PAY_CONTEXT = re.compile(r"salary|compensation|remuneration|gehalt|vergütung|\bwe pay\b|\bbrutto\b|\bOTE\b", re.I)
+
+
+def salary(text: str) -> str | None:
+    """Pay in euros as written in the ad, or None. Monthly and hourly pay say so; yearly pay is preferred."""
+    text = re.sub(r"[\u00a0\u202f]", " ", text or "")
+    return _yearly(text) or _periodic(text)
+
+
+def _yearly(text: str) -> str | None:
+    for match in _PAY.finditer(text):
+        found = match.group().strip()
+        if not re.search(_EUR, found):
+            continue
+        if re.match(r" ?(?:in |of )?(?:equity|stock|shares)", text[match.end() : match.end() + 20], re.I):
+            continue
+        # "60-70k": the k covers both ends
+        thousands = re.search(r"\d ?[kK]", found) is not None
+        amounts = [int(re.sub(r"\D", "", a)) for a in re.findall(r"\d{2,3}(?:[.,\u00a0 ]\d{3}|\d{3})?", found)]
+        amounts = [a * 1000 if thousands and a < 1000 else a for a in amounts]
+        if not amounts or not all(20_000 <= a <= 300_000 for a in amounts):
+            continue
+        if _PAY_CONTEXT.search(text[max(0, match.start() - 80) : match.end() + 40]):
+            return found
+    return None
+
+
+_SMALL = r"(?<![\d.,])(?:\d{1,2}[.,]\d{3}|\d{2,5})(?:[.,]\d{2})?(?![\d]|[.,]\d)"
+_SHORT_PAY = re.compile(
+    rf"(?:{_EUR} ?)?{_SMALL}(?: ?{_EUR})?(?: ?(?:-|–|—|to|bis) ?(?:{_EUR} ?)?{_SMALL})?(?: ?{_EUR})?"
+)
+# period -> (smallest, largest believable amount, words right after, words shortly before)
+_PERIODS = {
+    "month": (
+        1_000,
+        25_000,
+        r"(?:im Monat|pro Monat|monatlich|per month|a month|monthly|p/m\b|/ ?(?:Monat|month))",
+        r"(?:monatlich|monthly|Monatsgehalt)",
+    ),
+    "hour": (12, 200, r"(?:pro Stunde|per hour|an hour|hourly|/ ?(?:Stunde|Std|hour|h\b))", r"(?:Stundenlohn|hourly)"),
+}
+_SHORT_CONTEXT = re.compile(r"salary|compensation|remuneration|wage|gehalt|vergütung|stundenlohn|\bbrutto\b", re.I)
+
+
+def _periodic(text: str) -> str | None:
+    for match in _SHORT_PAY.finditer(text):
+        found = match.group().strip()
+        if not re.search(_EUR, found):
+            continue
+        if not _SHORT_CONTEXT.search(text[max(0, match.start() - 80) : match.end() + 40]):
+            continue
+        after = text[match.end() : match.end() + 25]
+        before = text[max(0, match.start() - 30) : match.start()]
+        # cents are not part of the amount that is range checked
+        amounts = [int(re.sub(r"\D", "", re.sub(r"[.,]\d{2}(?!\d)", "", a))) for a in re.findall(_SMALL, found)]
+        for period, (low, high, words_after, words_before) in _PERIODS.items():
+            said = re.match(rf" ?(?:brutto |gross )?{words_after}", after, re.I) or re.search(
+                words_before, before, re.I
+            )
+            if said and amounts and all(low <= amount <= high for amount in amounts):
+                return f"{found} per {period}"
+    return None

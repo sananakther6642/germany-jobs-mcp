@@ -11,6 +11,7 @@ from germany_jobs_mcp.filters.other import (
     is_entry_level_blocked,
     is_senior,
     permit_phrase,
+    salary,
     years_asked,
 )
 from germany_jobs_mcp.models import Job
@@ -50,7 +51,12 @@ def build_job(
         years_asked=years_asked(description),
         seniority="senior" if is_senior(title) else "unknown",
         permit_phrase=permit_phrase(description),
+        salary=salary(description),
     )
+
+
+# tools accept up to 50; new_only asks the sources for more, to look past jobs already seen
+MOST = 1000
 
 
 def alternatives(query: str) -> list[str]:

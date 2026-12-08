@@ -9,11 +9,11 @@ from typing import Any
 from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
 from germany_jobs_mcp.sources import arbeitnow, boards, englishjobs, tracker
-from germany_jobs_mcp.sources.common import rank
+from germany_jobs_mcp.sources.common import MOST, rank
 
 logger = logging.getLogger(__name__)
 
-_MOST = 50  # per source, so that duplicates are found before the final cut
+_PER_SOURCE = 50  # at least this many from each source, so that duplicates are found before the final cut
 # ponytail: kept for the life of the process, so get_job can answer for englishjobs ids
 _englishjobs_seen: dict[str, Job] = {}
 
@@ -66,14 +66,15 @@ def search(
     limit: int = 25,
 ) -> SearchResult:
     """One search over boards, arbeitnow and englishjobs, title matches first, then newest."""
-    limit = max(1, min(limit, _MOST))
+    limit = max(1, min(limit, MOST))
+    most = max(limit, _PER_SOURCE)
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
     # order is the order of preference between duplicates
     sources = [
-        ("boards", boards.search, _MOST, full_text),
-        ("arbeitnow", arbeitnow.search, _MOST, full_text),
+        ("boards", boards.search, most, full_text),
+        ("arbeitnow", arbeitnow.search, most, full_text),
         ("englishjobs", englishjobs.search, limit, {}),
     ]
 

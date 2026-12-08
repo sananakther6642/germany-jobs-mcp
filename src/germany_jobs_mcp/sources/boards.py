@@ -1,23 +1,26 @@
 """Company job boards: Greenhouse, Ashby, Lever, Recruitee, Personio.
 
-Only the companies listed in companies.toml are queried. Each board is cached for 6 hours.
+Only the companies listed in companies.toml, or in the user's own list, are queried. Each board is cached for 6 hours.
 """
 
 import dataclasses
 import datetime as dt
 import json
 import logging
+import os
+import re
 import time
 import tomllib
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
 from germany_jobs_mcp.filters.other import in_location
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import build_job, html_to_text, matches_query, rank, rejected
+from germany_jobs_mcp.sources.common import MOST, build_job, html_to_text, matches_query, rank, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +44,44 @@ SYSTEMS = {
 }
 
 
-def load_companies() -> list[dict[str, str]]:
+ENV = "GERMAN_JOBS_COMPANIES"
+# these systems put the slug in the host name, where a dot would change the domain
+_SUBDOMAIN = ("recruitee", "personio")
+
+
+def check_company(company: dict[str, Any]) -> None:
+    """Raise ValueError unless the entry names a supported board with a safe slug."""
+    name, ats, slug = (company.get(key) for key in ("name", "ats", "slug"))
+    if not all(isinstance(value, str) and value for value in (name, ats, slug)):
+        raise ValueError(f"each company needs name, ats and slug: {company!r}")
+    if ats not in SYSTEMS or company.get("host", "") not in SYSTEMS[ats]:
+        raise ValueError(f"unsupported job board system or host for {name!r}")
+    pattern = r"[A-Za-z0-9-]+" if ats in _SUBDOMAIN else r"[A-Za-z0-9_-][A-Za-z0-9._-]*"
+    if not re.fullmatch(pattern, slug):
+        raise ValueError(f"invalid slug for {name!r}: {slug!r}")
+
+
+def _packaged() -> list[dict[str, str]]:
     text = resources.files("germany_jobs_mcp").joinpath("companies.toml").read_text(encoding="utf-8")
     return tomllib.loads(text).get("company", [])
+
+
+def load_companies() -> list[dict[str, str]]:
+    """The packaged list, after the user's own from the file named by ENV. Raises ValueError for a bad file."""
+    path = os.environ.get(ENV)
+    if not path:
+        return _packaged()
+    try:
+        data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+        own = data.get("company", [])
+        for company in own:
+            check_company(company)
+    except (OSError, AttributeError, TypeError, tomllib.TOMLDecodeError) as e:
+        raise ValueError(f"cannot read the file named by {ENV}: {e}") from e
+    if data.get("only") is True:
+        return own
+    listed = {(c["ats"], c["slug"]) for c in own}
+    return own + [c for c in _packaged() if (c["ats"], c["slug"]) not in listed]
 
 
 def board_url(company: dict[str, str]) -> str:
@@ -222,9 +260,14 @@ def search(
     german_rejects: list[Job] | None = None,
 ) -> SearchResult:
     """Search every listed company board, newest first."""
-    companies = load_companies() if companies is None else companies
+    list_error = None
+    if companies is None:
+        try:
+            companies = load_companies()
+        except ValueError as e:
+            companies, list_error = _packaged(), str(e)
     cutoff = dt.date.today() - dt.timedelta(days=max(1, min(days, 60)))
-    limit = max(1, min(limit, 50))
+    limit = max(1, min(limit, MOST))
     deadline = time.monotonic() + budget
 
     def check(group: list[dict[str, str]]) -> list[tuple[dict[str, str], list | str]]:
@@ -247,6 +290,8 @@ def search(
         checked = [item for group in pool.map(check, groups) for item in group]
 
     result = SearchResult()
+    if list_error:
+        result.failures.append(SourceFailure("boards:own list", list_error))
     ages = []
     for company, outcome in checked:
         if isinstance(outcome, str):
