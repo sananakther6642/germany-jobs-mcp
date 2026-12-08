@@ -29,6 +29,8 @@ class Job:
     also_on: list[dict[str, str]] = field(default_factory=list)
     # set by `all` when tracker is configured
     applied: dict | None = None  # {status, applied_date} or None
+    # {score, rules, semantic, matched, missing, penalties}, or None without a profile
+    fit: dict | None = None
 
 
 @dataclass

@@ -98,6 +98,7 @@ flowchart LR
 | `limit` | `25` | 1 to 50 |
 | `new_only` | `false` | only jobs that no earlier search returned |
 | `sources` | all | any of `boards`, `arbeitnow`, `englishjobs` |
+| `sort` | `title` | `title`: title matches first, then newest. `newest`. `fit`: best score first (needs a profile) |
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
 language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
@@ -111,6 +112,27 @@ past jobs already seen (up to 1,000 matches), and counts the ones it hid under `
 
 The response also lists the number of ads read, how many each filter dropped, the cache age, and `failures`.
 **A failure does not mean there are no jobs.**
+
+## Fit score (optional)
+
+Set `GERMAN_JOBS_PROFILE` to a TOML file and every job gets a `fit` score out of 100:
+
+```toml
+skills = ["Python", "Docker", "CI/CD", "C++"]
+german = "A2"            # A1 to C2
+years = 1                # years of experience
+roles = ["test", "developer"]   # words you want in a title
+avoid = ["SAP"]
+```
+
+The score is 60 points times the share of the ad's skills that you have, plus 25 for a role in the title. It loses
+40 if the ad requires German and yours is below B2, 20 if it asks for more than your years plus one, 20 for a
+senior title and 30 for a word in `avoid`. `matched`, `missing` and `penalties` show why. Only skills in
+[skills.toml](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/src/germany_jobs_mcp/skills.toml) are
+counted, and englishjobs ads are scored on their snippet.
+
+Installing `germany-jobs-mcp[semantic]` and setting `GERMAN_JOBS_SEMANTIC=1` adds a text embedding that runs on
+your machine (the model is downloaded once). The score is then 70% rules and 30% embedding.
 
 ## Your own companies (optional)
 

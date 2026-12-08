@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
+from germany_jobs_mcp.filters import fit
 from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
 from germany_jobs_mcp.sources import arbeitnow, boards, discover, englishjobs, tracker
@@ -134,11 +135,13 @@ def search(
     sources: list[str] | None = None,
     extra: Mapping[str, Any] | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
+    sort: str = "title",
 ) -> SearchResult:
-    """One search over the chosen sources, title matches first, then newest."""
+    """One search over the chosen sources, ordered as sort says (see rank)."""
     extra = extra or {}
     limit = max(1, min(limit, MOST))
-    most = max(limit, _PER_SOURCE)
+    # the best fit can be any ad, so the sources must not cut theirs short before it is scored
+    most = MOST if sort == "fit" else max(limit, _PER_SOURCE)
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
@@ -178,7 +181,17 @@ def search(
     jobs = _deduplicate(found)
     if len(found) > len(jobs):
         result.dropped["duplicate"] = len(found) - len(jobs)
-    jobs.sort(key=rank(query), reverse=True)
+    try:
+        wanted = fit.profile()
+        if problem := fit.add_semantic(jobs):
+            result.failures.append(SourceFailure("profile", problem))
+        if sort == "fit" and wanted is None:
+            sort = "title"
+            result.failures.append(SourceFailure("profile", f"sort=fit needs a profile: set {fit.ENV}"))
+    except ValueError as e:
+        sort = "title" if sort == "fit" else sort
+        result.failures.append(SourceFailure("profile", str(e)))
+    jobs.sort(key=rank(query, sort), reverse=True)
     result.jobs = jobs[:limit]
 
     if os.environ.get(tracker.ENV):

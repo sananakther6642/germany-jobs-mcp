@@ -5,6 +5,7 @@ import html
 import re
 from typing import Literal
 
+from germany_jobs_mcp.filters import fit
 from germany_jobs_mcp.filters.german import german_required, title_requires_german
 from germany_jobs_mcp.filters.other import (
     ad_language,
@@ -36,7 +37,7 @@ def build_job(
     description: str,
 ) -> Job:
     phrase = title_requires_german(title) or german_required(description)
-    return Job(
+    job = Job(
         id=id,
         title=title,
         company=company,
@@ -53,6 +54,8 @@ def build_job(
         permit_phrase=permit_phrase(description),
         salary=salary(description),
     )
+    job.fit = fit.score(job, description)
+    return job
 
 
 # tools accept up to 50; new_only asks the sources for more, to look past jobs already seen
@@ -84,9 +87,18 @@ def title_match(title: str, query: str) -> bool:
     return bool(query.strip()) and matches_query(title, "", query)
 
 
-def rank(query: str):
-    """Sort key for reverse sorting: title matches first, then newest."""
-    return lambda job: (title_match(job.title, query), job.posted or dt.date.min)
+def rank(query: str, sort: str = "title"):
+    """Sort key for reverse sorting. title: title matches first, then newest. newest. fit: best score first."""
+
+    def key(job: Job):
+        posted = job.posted or dt.date.min
+        if sort == "newest":
+            return (posted,)
+        if sort == "fit":
+            return (job.fit["score"] if job.fit else -1, posted)
+        return (title_match(job.title, query), posted)
+
+    return key
 
 
 def rejected(job: Job, description: str, *, query: str, english_only: bool, entry_level: bool) -> str | None:

@@ -156,3 +156,19 @@ def test_daily_search_prompt(monkeypatch, tmp_path, with_tracker):
     assert 'location="Munich"' in text
     assert "new_only=true" in text
     assert ("check_applied" in text) is with_tracker
+
+
+def test_search_jobs_passes_sort_on(monkeypatch):
+    monkeypatch.delenv(tracker.ENV, raising=False)
+    with patch("germany_jobs_mcp.sources.combined.search", return_value=SearchResult()) as search:
+        assert not call(build(), "search_jobs", {"sort": "fit"}).is_error
+    assert search.call_args.kwargs["sort"] == "fit"
+    assert call(build(), "search_jobs", {"sort": "cheapest"}).is_error
+
+
+@pytest.mark.parametrize("profile", [None, "p.toml"])
+def test_daily_search_sorts_by_fit_only_with_a_profile(monkeypatch, profile):
+    if profile:
+        monkeypatch.setenv("GERMAN_JOBS_PROFILE", profile)
+    text = ask(build(), "get_prompt", "daily_search", {"roles": "python"}).messages[0].content.text
+    assert ('sort="fit"' in text) is bool(profile)
