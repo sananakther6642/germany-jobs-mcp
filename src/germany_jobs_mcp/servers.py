@@ -125,7 +125,8 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         return await anyio.to_thread.run_sync(seen.search, lambda most: run(limit=most), limit, new_only)
 
     @server.tool(
-        description="One job by the id from search_jobs. englishjobs ads have no full text here. " + _UNTRUSTED
+        description="One job by the id from search_jobs. For an englishjobs ad the full text comes from the company's "
+        "own job board when it has one (full_text_from). " + _UNTRUSTED
     )
     def get_job(job_id: str) -> dict[str, Any]:
         return combined.get_job(job_id, extra)

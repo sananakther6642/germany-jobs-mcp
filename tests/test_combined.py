@@ -1,11 +1,13 @@
 """Tests for the combined `all` search (sources faked)."""
 
 import datetime as dt
+import json
 import sqlite3
 from unittest.mock import patch
 
 import pytest
 
+from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import SearchResult, SourceFailure
 from germany_jobs_mcp.sources import combined
 from germany_jobs_mcp.sources.common import build_job
@@ -30,7 +32,6 @@ def job(source, key="1", title="Python Developer", company="Acme GmbH", location
 @pytest.fixture(autouse=True)
 def no_tracker(monkeypatch):
     monkeypatch.delenv("GERMAN_JOBS_TRACKER_DB", raising=False)
-    combined._englishjobs_seen.clear()
 
 
 def run(boards=(), arbeitnow=(), englishjobs=(), **kw):
@@ -138,9 +139,10 @@ def test_get_job_routes_by_source():
 
 def test_get_job_for_englishjobs_returns_the_search_data():
     run(englishjobs=[job("englishjobs")])
-    found = combined.get_job("englishjobs:acme:1")
+    with patch.object(combined.discover, "find", return_value={"found": False}):
+        found = combined.get_job("englishjobs:acme:1")
     assert found["title"] == "Python Developer"
-    assert "unavailable" in found["description"]
+    assert "Open the url" in found["description"]
 
 
 @pytest.mark.parametrize("bad", ["englishjobs:acme:404", "tracker:acme:1", "https://example.org", ""])
@@ -165,3 +167,58 @@ def test_german_rejection_from_full_text_also_removes_the_englishjobs_copy(sourc
         result = combined.search("python")
     assert [j.id for j in result.jobs] == ["englishjobs:acme:2"]
     assert result.dropped == {"english_only": 2}
+
+
+def englishjobs_result():
+    (listed,) = run(englishjobs=[job("englishjobs", title="Python Developer (m/f/d)")]).jobs
+    return listed.id
+
+
+def board_ad(title="Python Developer", location="München", text="Fluent German is required."):
+    url = "https://jobs.ashbyhq.com/acme/7"
+    return {"key": "7", "title": title, "location": location, "posted": TODAY, "url": url, "description": text}
+
+
+FOUND = {"found": True, "company": {"name": "Acme GmbH", "ats": "ashby", "slug": "acme"}}
+
+
+def test_get_job_takes_the_full_ad_from_the_company_board():
+    job_id = englishjobs_result()
+    with (
+        patch.object(combined.discover, "find", return_value=FOUND) as find,
+        patch.object(combined.boards, "fetch_board", return_value=[board_ad("Recruiter"), board_ad()]),
+    ):
+        found = combined.get_job(job_id)
+    find.assert_called_once_with("Acme GmbH")
+    assert found["description"] == "Fluent German is required."
+    assert found["full_text_from"] == "https://jobs.ashbyhq.com/acme/7"
+    assert found["german_required"] is True  # judged on the full text, not the snippet
+    assert (found["id"], found["url"]) == (job_id, "https://example.org/englishjobs/1")
+
+
+@pytest.mark.parametrize("other", [board_ad(location="Hamburg"), board_ad("Sales Manager")])
+def test_another_ad_on_the_board_is_not_passed_off_as_this_one(other):
+    job_id = englishjobs_result()
+    with (
+        patch.object(combined.discover, "find", return_value=FOUND),
+        patch.object(combined.boards, "fetch_board", return_value=[other]),
+    ):
+        found = combined.get_job(job_id)
+    assert "full_text_from" not in found and "Open the url" in found["description"]
+
+
+def test_a_failing_board_still_returns_the_search_data():
+    job_id = englishjobs_result()
+    with patch.object(combined.discover, "find", side_effect=HttpError("HTTP 500", status=500)):
+        assert "Open the url" in combined.get_job(job_id)["description"]
+
+
+def test_englishjobs_ids_are_kept_on_disk_for_14_days():
+    job_id = englishjobs_result()
+    old = (TODAY - dt.timedelta(days=15)).isoformat()
+    data = json.loads(combined._store().read_text())
+    assert data[job_id]["day"] == TODAY.isoformat()
+    data[job_id]["day"] = old
+    combined._store().write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        combined.get_job(job_id)

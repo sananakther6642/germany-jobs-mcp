@@ -3,6 +3,8 @@
 ## Unreleased (1.0.0)
 
 ### Added
+- `get_job` shows the full text of an englishjobs ad when the company's own board has it, in `full_text_from`.
+  englishjobs ids now keep working for 14 days, also after a restart.
 - `find_company` finds a company's job board from a career page address or a name. With `add=true` it appends the
   company to your list, which is now also read from `~/.config/germany-jobs-mcp/companies.toml`.
 - `search_jobs` reports progress for each company board it reads.

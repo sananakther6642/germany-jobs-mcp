@@ -155,7 +155,8 @@ next to this one. It is not part of this project and I have not reviewed it.
 - **Arbeitnow may cover less than `days`.** Reading stops after 20 pages, which on 2026-11-29 reached back about
   7 days. `failures` says when this happens.
 - **englishjobs shows only snippets.** `german_required` and `years_asked` stay `null` unless the snippet shows
-  them. It needs a query or a city, and has no full text.
+  them. It needs a query or a city. `get_job` finds the full ad only when the company's own board is on one of
+  the five systems; in a test of 20 Berlin engineering ads that was 1.
 - **Company boards cover only the [listed companies](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/src/germany_jobs_mcp/companies.toml).** For employers that do
   not use Personio, a job in a small town with no country name can be missed.
 - **Elsewhere the location filter drops only places it knows are abroad**, so an unlisted foreign town can pass.
