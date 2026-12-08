@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased (1.0.0)
+
+### Changed (breaking)
+- One server replaces the five. Start `germany-jobs-mcp` with no argument.
+- `search_jobs` takes `sources` to limit the search, and the response lists `sources_checked`.
+- The tracker tools appear in the same server when `GERMAN_JOBS_TRACKER_DB` is set.
+- The default `limit` is 25 for every source.
+
+### Moving from 0.x
+Remove the old argument (`all`, `boards`, `arbeitnow`, `englishjobs` or `tracker`) from your MCP client settings.
+If you ran the tracker as its own server, delete that entry and set `GERMAN_JOBS_TRACKER_DB` on the main one.
+
 ## 0.3.0 (2026-12-08)
 
 ### Added

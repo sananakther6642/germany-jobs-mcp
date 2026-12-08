@@ -16,16 +16,16 @@
       "transport": {
         "type": "stdio"
       },
-      "packageArguments": [
-        {
-          "type": "positional",
-          "value": "all"
-        }
-      ],
       "environmentVariables": [
         {
           "name": "GERMAN_JOBS_TRACKER_DB",
           "description": "Optional path to a SQLite application tracker, opened read-only",
+          "isRequired": false,
+          "format": "filepath"
+        },
+        {
+          "name": "GERMAN_JOBS_COMPANIES",
+          "description": "Optional TOML file with your own company list",
           "isRequired": false,
           "format": "filepath"
         }
