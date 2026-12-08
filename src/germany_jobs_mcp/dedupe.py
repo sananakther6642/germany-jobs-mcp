@@ -44,7 +44,10 @@ def same_city(a: str, b: str) -> bool:
     return bool(_places(a) & _places(b))
 
 
-_GENDER = re.compile(r"\(?\b(?:[mwfdxi*]\s*[/|]\s*){1,3}[mwfdxi*]\b\)?|\(all genders?\)")
+_GENDER = re.compile(
+    r"\(?\b(?:(?:div|[mwfdxi*])\s*[/|]\s*){1,3}(?:div\b|[mwfdxi*]\b)\)?|"
+    r"\(gn\*?\)|\(?\ball genders?\b\)?|(?<=\w)[:*_]in\b"
+)
 
 
 def same_title(a: str, b: str) -> bool:
