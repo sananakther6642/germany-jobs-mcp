@@ -44,5 +44,15 @@ def same_city(a: str, b: str) -> bool:
     return bool(_places(a) & _places(b))
 
 
+_GENDER = re.compile(r"\(?\b(?:[mwfdxi*]\s*[/|]\s*){1,3}[mwfdxi*]\b\)?|\(all genders?\)")
+
+
+def same_title(a: str, b: str) -> bool:
+    """True if both have the same words, apart from the gender marker."""
+    return set(re.findall(r"[\w+#]+", _GENDER.sub(" ", a.casefold()))) == set(
+        re.findall(r"[\w+#]+", _GENDER.sub(" ", b.casefold()))
+    )
+
+
 def similar_title(a: str, b: str) -> bool:
     return difflib.SequenceMatcher(None, _title_key(a), _title_key(b)).ratio() >= SIMILAR

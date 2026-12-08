@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
@@ -222,3 +223,30 @@ def test_englishjobs_ids_are_kept_on_disk_for_14_days():
     combined._store().write_text(json.dumps(data))
     with pytest.raises(ValueError):
         combined.get_job(job_id)
+
+
+@pytest.mark.parametrize(
+    ("listed", "on_board"),
+    [
+        ("Software Engineer (Backend)", "Software Engineer (Frontend)"),
+        ("Machine Learning Engineer", "Machine Learning Engineer Intern"),
+        ("Data Engineer", "Data Engineer II"),
+    ],
+)
+def test_a_merely_similar_title_is_not_passed_off_as_this_ad(listed, on_board):
+    (found,) = run(englishjobs=[job("englishjobs", title=listed)]).jobs
+    with (
+        patch.object(combined.discover, "find", return_value=FOUND),
+        patch.object(combined.boards, "fetch_board", return_value=[board_ad(on_board)]),
+    ):
+        assert "full_text_from" not in combined.get_job(found.id)
+
+
+def test_stored_ads_survive_searches_that_run_at_the_same_time():
+    def keep(start):
+        for i in range(start, start + 20):
+            combined._remember([job("englishjobs", str(i))])
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(keep, range(0, 80, 20)))
+    assert len(combined._stored()) == 80

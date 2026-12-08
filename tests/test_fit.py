@@ -144,3 +144,36 @@ def test_a_missing_semantic_extra_is_reported(profile, monkeypatch):
         result, _ = run([job()])
     assert result.jobs[0].fit["semantic"] is None
     assert "germany-jobs-mcp[semantic]" in result.failures[0].reason
+
+
+def test_sort_newest_also_looks_at_every_ad():
+    _, boards = run([], sort="newest", limit=5)
+    assert boards.call_args.args[5] == combined.MOST
+
+
+@pytest.mark.parametrize(
+    "line", ['skills = "Python, Docker"', 'roles = "test"', 'avoid = "sales"', "roles = [1]", "years = true"]
+)
+def test_a_profile_value_of_the_wrong_type_is_refused(profile, line):
+    profile.write_text(line)
+    with pytest.raises(ValueError):
+        fit.profile()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "AI is embedded in our everyday work.",
+        "You react quickly and help the rest of the team.",
+        "We care about reliability, performance and security.",
+        "We raised our Series C. Start in Spring 2027.",
+        "Express your ideas near the assembly line, with a view out of the windows.",
+    ],
+)
+def test_everyday_words_in_an_ad_are_not_skills(profile, text):
+    assert fit.score(job(), text)["missing"] == []
+
+
+def test_the_same_words_written_as_technologies_still_count(profile):
+    text = "C, Spring, React, REST, Express, Embedded, Security, Assembly and Windows."
+    assert len(fit.score(job(), text)["missing"]) == 9

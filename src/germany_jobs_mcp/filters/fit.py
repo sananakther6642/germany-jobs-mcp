@@ -35,22 +35,48 @@ def _skills() -> tuple[re.Pattern, dict[str, list[str]]]:
     return re.compile(pattern), names
 
 
-def _found(text: str) -> set[str]:
+# skills that are also everyday words: in an ad the bare word counts only when written like the technology
+_EVERYDAY = {
+    "assembly": r"Assembly",
+    "c": r"(?<!Series )C(?!-)",
+    "embedded": r"Embedded",
+    "express": r"(?:(?<=[,/&] )|(?<=and )|(?<=[(/]))Express",
+    "react": r"React",
+    "rest": r"REST",
+    "security": r"Security",
+    "spring": r"Spring(?!\s+20\d\d)",
+    "windows": r"Windows",
+}
+
+
+def _found(text: str, ad: bool = False) -> set[str]:
     pattern, names = _skills()
-    return {skill for spelling in pattern.findall(text.lower()) for skill in names[spelling]}
+    low = text.lower()
+    return {
+        skill
+        for match in pattern.finditer(low)
+        if not (ad and (written := _EVERYDAY.get(match[0])) and not re.compile(written).match(text, match.start()))
+        for skill in names[match[0]]
+    }
 
 
 @functools.lru_cache(maxsize=4)
 def _parse(path: str, changed: float) -> dict[str, Any]:
     data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    skills = data.get("skills", [])
+    skills, roles, avoid = (data.get(key, []) for key in ("skills", "roles", "avoid"))
+    for key, value in (("skills", skills), ("roles", roles), ("avoid", avoid)):
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise TypeError(f'{key} must be a list of texts, such as {key} = ["a", "b"]')
+    years = data.get("years", 0)
+    if isinstance(years, bool) or not isinstance(years, int | float):
+        raise TypeError("years must be a number")
     return {
         "have": _found("; ".join(skills)),
         "german": str(data.get("german", "")).upper(),
-        "years": int(data.get("years", 0)),
-        "roles": [str(r).lower() for r in data.get("roles", [])],
-        "avoid": [str(a) for a in data.get("avoid", [])],
-        "text": ", ".join([*data.get("roles", []), *skills]),
+        "years": int(years),
+        "roles": [r.lower() for r in roles],
+        "avoid": avoid,
+        "text": ", ".join([*roles, *skills]),
     }
 
 
@@ -79,7 +105,7 @@ def score(job: Job, description: str) -> dict[str, Any] | None:
     if os.environ.get("GERMAN_JOBS_SEMANTIC") == "1":
         _texts[job.id] = f"{job.title}\n{description}"[:_TEXT]
     title, everything = job.title.lower(), f"{job.title}\n{description}".lower()
-    asked = _found(everything)
+    asked = _found(f"{job.title}\n{description}", ad=True)
     matched, missing = sorted(asked & wanted["have"]), sorted(asked - wanted["have"])
 
     points = 60 * len(matched) / len(asked) if asked else 0

@@ -218,8 +218,8 @@ _PARSERS = {
 }
 
 
-def read_feed(url: str, company: dict[str, str]) -> list[dict[str, Any]]:
-    body = fetch(url, ttl=_TTL, max_bytes=_MAX_BYTES)
+def read_feed(url: str, company: dict[str, str], retries: int = 1) -> list[dict[str, Any]]:
+    body = fetch(url, retries=retries, ttl=_TTL, max_bytes=_MAX_BYTES)
     try:
         return _PARSERS[company["ats"]](body, company["slug"])
     except (ValueError, KeyError, TypeError, AttributeError, ET.ParseError) as e:
@@ -301,6 +301,7 @@ def search(
     budget: float = _BUDGET,
     german_rejects: list[Job] | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
+    stop: threading.Event | None = None,
 ) -> SearchResult:
     """Search every listed company board, newest first.
 
@@ -319,6 +320,8 @@ def search(
     report = threading.Lock()  # the counts must reach the caller in order
 
     def read(company: dict[str, str]) -> list | str:
+        if stop and stop.is_set():
+            return "not checked: search cancelled"
         if _is_stale(company) and time.monotonic() > deadline:
             return "not checked: time budget used up; search again to continue"
         try:

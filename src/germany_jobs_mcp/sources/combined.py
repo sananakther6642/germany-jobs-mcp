@@ -5,12 +5,13 @@ import datetime as dt
 import json
 import logging
 import os
+import threading
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
+from germany_jobs_mcp.dedupe import company_key, same_city, same_title, similar_title
 from germany_jobs_mcp.filters import fit
 from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
@@ -37,18 +38,22 @@ def _stored() -> dict[str, dict[str, Any]]:
         return {}
 
 
+_writing = threading.Lock()  # searches run side by side
+
+
 def _remember(jobs: list[Job]) -> None:
     if not jobs:
         return
     today = dt.date.today().isoformat()
-    rows = _stored() | {job.id: dataclasses.asdict(job) | {"day": today} for job in jobs}
-    try:
-        _store().parent.mkdir(parents=True, exist_ok=True)
-        tmp = _store().with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(rows, default=str), encoding="utf-8")
-        tmp.replace(_store())
-    except OSError:
-        pass  # the store is optional
+    with _writing:
+        rows = _stored() | {job.id: dataclasses.asdict(job) | {"day": today} for job in jobs}
+        try:
+            _store().parent.mkdir(parents=True, exist_ok=True)
+            tmp = _store().with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(rows, default=str), encoding="utf-8")
+            tmp.replace(_store())
+        except OSError:
+            pass  # the store is optional
 
 
 def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
@@ -58,7 +63,7 @@ def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
     try:
         answer = discover.find(row["company"])
         for ad in boards.fetch_board(answer["company"]) if answer["found"] else []:
-            if similar_title(ad["title"], row["title"]) and same_city(ad["location"], row["location"]):
+            if same_title(ad["title"], row["title"]) and same_city(ad["location"], row["location"]):
                 # judge the ad again: the snippet hid most of it
                 keys = ("title", "company", "location", "date_origin", "source", "url")
                 job = build_job(
@@ -136,16 +141,17 @@ def search(
     extra: Mapping[str, Any] | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
     sort: str = "title",
+    stop: threading.Event | None = None,
 ) -> SearchResult:
     """One search over the chosen sources, ordered as sort says (see rank)."""
     extra = extra or {}
     limit = max(1, min(limit, MOST))
-    # the best fit can be any ad, so the sources must not cut theirs short before it is scored
-    most = MOST if sort == "fit" else max(limit, _PER_SOURCE)
+    # the best fit or the newest can be any ad, so the sources must not cut theirs short by title
+    most = MOST if sort in ("fit", "newest") else max(limit, _PER_SOURCE)
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
-    progress = {"on_progress": on_progress} if on_progress else {}
+    progress = {k: v for k, v in (("on_progress", on_progress), ("stop", stop)) if v}
     runs = {
         "boards": (boards.search, most, full_text | progress),
         "arbeitnow": (arbeitnow.search, most, full_text),

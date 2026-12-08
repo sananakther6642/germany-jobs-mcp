@@ -1,6 +1,7 @@
 """End-to-end through the MCP protocol, with the sources faked."""
 
 import json
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -172,3 +173,31 @@ def test_daily_search_sorts_by_fit_only_with_a_profile(monkeypatch, profile):
         monkeypatch.setenv("GERMAN_JOBS_PROFILE", profile)
     text = ask(build(), "get_prompt", "daily_search", {"roles": "python"}).messages[0].content.text
     assert ('sort="fit"' in text) is bool(profile)
+
+
+def test_a_cancelled_search_stops_reading_boards(monkeypatch):
+    monkeypatch.delenv(tracker.ENV, raising=False)
+    read = []
+
+    def fetch_board(company):
+        time.sleep(0.1)
+        read.append(company["slug"])
+        return []
+
+    async def run():
+        async with Client(build()) as client:
+            with anyio.CancelScope() as scope:
+
+                async def progress(*step):
+                    scope.cancel()
+
+                await client.call_tool("search_jobs", {"sources": ["boards"]}, progress_callback=progress)
+            await anyio.sleep(0.8)
+
+    companies = [{"name": f"C{i}", "ats": "ashby", "slug": f"c{i}"} for i in range(6)]
+    with (
+        patch("germany_jobs_mcp.sources.boards.load_companies", return_value=companies),
+        patch("germany_jobs_mcp.sources.boards.fetch_board", fetch_board),
+    ):
+        anyio.run(run)
+    assert len(read) < 6

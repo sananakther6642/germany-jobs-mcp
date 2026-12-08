@@ -74,7 +74,7 @@ def _probe(candidates: list[dict[str, str]], accept_empty: bool) -> tuple[dict[s
     for company in candidates:
         try:
             boards.check_company(company)
-            jobs = boards.read_feed(boards.board_url(company), company)
+            jobs = boards.read_feed(boards.board_url(company), company, retries=0)
         except ValueError:
             continue
         except HttpError as e:
