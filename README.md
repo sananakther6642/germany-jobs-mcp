@@ -254,18 +254,19 @@ were found in full on the company's board; none required German and none was fla
 
 ## Sources and their terms
 
-Checked on 2026-11-30. This is not legal advice. Check the terms yourself before you rely on a source, in particular
+Checked on 2026-12-08. This is not legal advice. Check the terms yourself before you rely on a source, in particular
 for anything commercial.
 
 | Source | What is used | Notes |
 |---|---|---|
 | [Arbeitnow](https://www.arbeitnow.com) | free job board API | Asks for a link back, which every result gives. Its [terms](https://www.arbeitnow.com/terms) limit site materials to personal, non-commercial use, and it asks commercial users to arrange a fee. |
-| [englishjobs.de](https://englishjobs.de) | markdown view described in its `llms.txt` | Result links are paths its `robots.txt` blocks. They are given to you to open and are never fetched. |
-| Greenhouse, Ashby, Lever, Recruitee | public job posting endpoints of each company | Their full legal terms were not reviewed. |
+| [englishjobs.de](https://englishjobs.de) | markdown view described in its `llms.txt` | Result links are paths its `robots.txt` blocks. They are given to you to open and are never fetched. Its [terms](https://englishjobs.de/terms) say nothing about automated access. |
+| Greenhouse, Ashby, Lever, Recruitee | public job posting endpoints of each company | Their full legal terms were not reviewed. Lever's [API notes](https://github.com/lever/postings-api) say published jobs may be scraped by third parties. Ashby documents its endpoint for the employer's own careers page. |
 | Personio | public XML feed that an employer switches on | Documented for the employer's own website; third-party use is not explicitly granted. |
 
 The servers send an identifying User-Agent, pause between requests to one host, cache results, and refuse any host
-that is not listed. They never log in, apply or send messages, and the only files they write are their cache and search history.
+that is not listed. They never log in, apply or send messages. They write their cache and search history, and your company list when you
+call `find_company` with `add`. The optional semantic extra downloads its model once.
 
 ## Development
 
