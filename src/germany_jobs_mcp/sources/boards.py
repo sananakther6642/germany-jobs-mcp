@@ -231,6 +231,35 @@ def fetch_board(company: dict[str, str]) -> list[dict[str, Any]]:
     return jobs
 
 
+def _is_stale(company: dict[str, str]) -> bool:
+    age = cache_age(board_url(company))
+    return age is None or age >= _TTL
+
+
+def warm_up() -> list[threading.Thread]:
+    """Read the boards whose cache is stale, so that the first search finds them cached.
+
+    One daemon thread per system, not a pool: a server that is closing must not wait for them.
+    """
+    try:
+        stale = [c for c in load_companies() if _is_stale(c)]
+    except ValueError:
+        return []  # search_jobs reports a bad company list
+
+    def read(group: list[dict[str, str]]) -> None:
+        for company in group:
+            try:
+                fetch_board(company)
+            except HttpError as e:
+                logger.warning("board %s failed: %s", company["slug"], e)
+
+    groups = [[c for c in stale if c["ats"] == ats] for ats in SYSTEMS]
+    threads = [threading.Thread(target=read, args=(group,), daemon=True) for group in groups if group]
+    for thread in threads:
+        thread.start()
+    return threads
+
+
 def is_german(company: dict[str, str], location: str, wanted: str = "Germany") -> bool:
     # Personio employers are mostly German and give bare town names, so only drop places known to be abroad
     return in_location(location, wanted, strict=company["ats"] != "personio")
@@ -280,8 +309,7 @@ def search(
     report = threading.Lock()  # the counts must reach the caller in order
 
     def read(company: dict[str, str]) -> list | str:
-        age = cache_age(board_url(company))
-        if (age is None or age >= _TTL) and time.monotonic() > deadline:
+        if _is_stale(company) and time.monotonic() > deadline:
             return "not checked: time budget used up; search again to continue"
         try:
             return fetch_board(company)

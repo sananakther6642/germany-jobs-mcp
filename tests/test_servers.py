@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import anyio
+import pytest
 from mcp import Client
 
 from germany_jobs_mcp.models import SearchResult, SourceFailure
@@ -90,3 +91,12 @@ def test_search_reports_board_progress(monkeypatch):
     ):
         assert not anyio.run(run).is_error
     assert steps == [(1, 1, "Acme")]
+
+
+@pytest.mark.parametrize(("setting", "calls"), [(None, 1), ("0", 0)])
+def test_warm_up_starts_with_the_server_unless_switched_off(monkeypatch, setting, calls):
+    if setting is None:
+        monkeypatch.delenv("GERMAN_JOBS_WARMUP", raising=False)
+    with patch("germany_jobs_mcp.sources.boards.warm_up") as warm_up:
+        tools_of(build())
+    assert warm_up.call_count == calls

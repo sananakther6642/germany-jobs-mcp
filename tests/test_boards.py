@@ -195,3 +195,28 @@ def test_progress_is_reported_once_per_company():
         boards.search(companies=COMPANIES, on_progress=lambda *step: seen.append(step))
     assert [(done, total) for done, total, _ in seen] == [(n, 5) for n in range(1, 6)]
     assert sorted(name for *_, name in seen) == sorted(c["name"] for c in COMPANIES)
+
+
+def test_warm_up_reads_only_stale_boards_in_background_threads():
+    asked = []
+    fresh, stale = company("ashby"), company("lever")
+    with (
+        patch.object(boards, "load_companies", return_value=[fresh, stale]),
+        patch.object(boards, "cache_age", lambda url: 60 if "ashby" in url else None),
+        patch.object(boards, "fetch_board", asked.append),
+    ):
+        threads = boards.warm_up()
+        for thread in threads:
+            thread.join(5)
+    assert asked == [stale]
+    assert all(thread.daemon for thread in threads)  # a closing server must not wait for them
+
+
+def test_warm_up_survives_a_broken_board():
+    with (
+        patch.object(boards, "load_companies", return_value=[company("ashby"), {**company("ashby"), "slug": "b"}]),
+        patch.object(boards, "fetch_board", side_effect=HttpError("HTTP 500")) as asked,
+    ):
+        for thread in boards.warm_up():
+            thread.join(5)
+    assert asked.call_count == 2

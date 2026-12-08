@@ -146,6 +146,7 @@ next to this one. It is not part of this project and I have not reviewed it.
 
 - **The first search is slow.** With an empty cache it can take about a minute, and some clients may time out.
   Results are cached (company boards for 6 hours, the others for 1 hour), so searching again is much faster.
+  The server also reads outdated company boards when it starts; `GERMAN_JOBS_WARMUP=0` turns this off.
 - **Arbeitnow may cover less than `days`.** Reading stops after 20 pages, which on 2026-11-29 reached back about
   7 days. `failures` says when this happens.
 - **englishjobs shows only snippets.** `german_required` and `years_asked` stay `null` unless the snippet shows
