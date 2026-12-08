@@ -6,6 +6,7 @@
 - `search_jobs` reports progress for each company board it reads.
 - The server reads outdated company boards in the background when it starts. Set `GERMAN_JOBS_WARMUP=0` to turn
   this off.
+- Resources `germany-jobs://companies` and `germany-jobs://profile`, and the prompt `daily_search(roles, city)`.
 
 ### Fixed
 - Requests that run side by side keep the one second gap per host, and two of them never download one page twice.
