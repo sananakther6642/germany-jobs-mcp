@@ -196,6 +196,10 @@ next to this one. It is not part of this project and I have not reviewed it.
 
 ## How good is the German detector?
 
+Two samples have been scored. The newer one, [below](#second-sample-2026-12-08), came out lower.
+
+### First sample (2026-11-30)
+
 Measured on 80 ads that played no part in tuning, first scored on 2026-11-30 with the detector at commit `c6fd068`.
 Later changes before release (a guard against hostile text, and two wording patterns found on live ads outside the
 tuning set) gave the same flag on all 120 sampled ads. The 80 ads were scored again at commit `7c2cec6`, with the same
@@ -217,11 +221,27 @@ A further 8 ads were labelled "unclear" and are left out of both measures.
 English, 40 in German, at most 3 per company), and split into 40 for tuning and 80 unseen before labelling. They were
 labelled by hand under a [written rule](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/docs/labelling_rule.md) without seeing the detector's answer.
 
-**Limits**
+### Second sample (2026-12-08)
+
+95 new ads, none from the first sample and none used for tuning, scored once at commit `02e86d7`.
+
+| Ads | Precision | 95% interval | Recall | 95% interval |
+|---|---|---|---|---|
+| All that could be judged | 0.93 (25 of 27) | 0.77 to 0.98 | 0.81 (25 of 31) | 0.64 to 0.91 |
+| Company boards | 0.92 (12 of 13) | 0.67 to 0.99 | 1.00 (12 of 12) | 0.76 to 1.00 |
+| Arbeitnow | 0.93 (13 of 14) | 0.69 to 0.99 | 0.68 (13 of 19) | 0.46 to 0.85 |
+
+So on Arbeitnow, about one ad in three that requires German was not flagged.
+
+25 ads were labelled "unclear" and are left out. 22 of them are englishjobs snippets, which is every snippet in the
+sample, because the text is cut off. Do not read a missing flag on a snippet as "no German needed". 3 englishjobs ads
+were found in full on the company's board; none required German and none was flagged.
+
+**Limits of both samples**
 - The sample is small, so read the intervals (Wilson), not only the point values.
 - One person labelled, so the labels have not been cross-checked.
 - The mix of English and German ads was fixed in advance, so it need not match what a search returns.
-- englishjobs was not sampled. The scores do not apply to its snippets.
+- The scores do not apply to englishjobs snippets.
 - One detector fix made before sampling was prompted by live Arbeitnow ads, some of which may be in the sample.
 - One tuning label was corrected after the detector's disagreement pointed to a slip. No unseen label was changed.
 - The ad texts are not published, so others cannot rerun the same sample.
