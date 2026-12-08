@@ -3,6 +3,10 @@
 ## Unreleased (1.0.0)
 
 ### Added
+- Fit scoring: with a profile named by `GERMAN_JOBS_PROFILE`, each job gets `fit` with a score out of 100, the
+  skills matched and missing, and the penalties. `search_jobs` takes `sort` (`title`, `newest` or `fit`).
+- Optional extra `germany-jobs-mcp[semantic]` mixes a local text embedding into the score
+  (`GERMAN_JOBS_SEMANTIC=1`).
 - `get_job` shows the full text of an englishjobs ad when the company's own board has it, in `full_text_from`.
   englishjobs ids now keep working for 14 days, also after a restart.
 - `find_company` finds a company's job board from a career page address or a name. With `add=true` it appends the

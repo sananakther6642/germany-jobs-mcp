@@ -21,6 +21,10 @@ dependencies = [
     "truststore>=0.10",
 ]
 
+[project.optional-dependencies]
+# local text embeddings for the fit score, switched on with GERMAN_JOBS_SEMANTIC=1
+semantic = ["fastembed>=0.4"]
+
 [project.urls]
 Homepage = "https://github.com/sananakther6642/germany-jobs-mcp"
 Issues = "https://github.com/sananakther6642/germany-jobs-mcp/issues"
