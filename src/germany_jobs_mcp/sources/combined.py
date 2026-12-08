@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import logging
 import os
+import threading
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -37,18 +38,22 @@ def _stored() -> dict[str, dict[str, Any]]:
         return {}
 
 
+_writing = threading.Lock()  # searches run side by side
+
+
 def _remember(jobs: list[Job]) -> None:
     if not jobs:
         return
     today = dt.date.today().isoformat()
-    rows = _stored() | {job.id: dataclasses.asdict(job) | {"day": today} for job in jobs}
-    try:
-        _store().parent.mkdir(parents=True, exist_ok=True)
-        tmp = _store().with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(rows, default=str), encoding="utf-8")
-        tmp.replace(_store())
-    except OSError:
-        pass  # the store is optional
+    with _writing:
+        rows = _stored() | {job.id: dataclasses.asdict(job) | {"day": today} for job in jobs}
+        try:
+            _store().parent.mkdir(parents=True, exist_ok=True)
+            tmp = _store().with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(rows, default=str), encoding="utf-8")
+            tmp.replace(_store())
+        except OSError:
+            pass  # the store is optional
 
 
 def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:

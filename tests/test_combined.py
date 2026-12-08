@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
@@ -239,3 +240,13 @@ def test_a_merely_similar_title_is_not_passed_off_as_this_ad(listed, on_board):
         patch.object(combined.boards, "fetch_board", return_value=[board_ad(on_board)]),
     ):
         assert "full_text_from" not in combined.get_job(found.id)
+
+
+def test_stored_ads_survive_searches_that_run_at_the_same_time():
+    def keep(start):
+        for i in range(start, start + 20):
+            combined._remember([job("englishjobs", str(i))])
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(keep, range(0, 80, 20)))
+    assert len(combined._stored()) == 80
