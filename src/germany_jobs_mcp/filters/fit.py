@@ -43,14 +43,20 @@ def _found(text: str) -> set[str]:
 @functools.lru_cache(maxsize=4)
 def _parse(path: str, changed: float) -> dict[str, Any]:
     data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    skills = data.get("skills", [])
+    skills, roles, avoid = (data.get(key, []) for key in ("skills", "roles", "avoid"))
+    for key, value in (("skills", skills), ("roles", roles), ("avoid", avoid)):
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise TypeError(f'{key} must be a list of texts, such as {key} = ["a", "b"]')
+    years = data.get("years", 0)
+    if isinstance(years, bool) or not isinstance(years, int | float):
+        raise TypeError("years must be a number")
     return {
         "have": _found("; ".join(skills)),
         "german": str(data.get("german", "")).upper(),
-        "years": int(data.get("years", 0)),
-        "roles": [str(r).lower() for r in data.get("roles", [])],
-        "avoid": [str(a) for a in data.get("avoid", [])],
-        "text": ", ".join([*data.get("roles", []), *skills]),
+        "years": int(years),
+        "roles": [r.lower() for r in roles],
+        "avoid": avoid,
+        "text": ", ".join([*roles, *skills]),
     }
 
 

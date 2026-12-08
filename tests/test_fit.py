@@ -149,3 +149,12 @@ def test_a_missing_semantic_extra_is_reported(profile, monkeypatch):
 def test_sort_newest_also_looks_at_every_ad():
     _, boards = run([], sort="newest", limit=5)
     assert boards.call_args.args[5] == combined.MOST
+
+
+@pytest.mark.parametrize(
+    "line", ['skills = "Python, Docker"', 'roles = "test"', 'avoid = "sales"', "roles = [1]", "years = true"]
+)
+def test_a_profile_value_of_the_wrong_type_is_refused(profile, line):
+    profile.write_text(line)
+    with pytest.raises(ValueError):
+        fit.profile()
