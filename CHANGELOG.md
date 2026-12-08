@@ -3,6 +3,7 @@
 ## Unreleased (1.0.0)
 
 ### Added
+- 94 more company boards, 160 in all.
 - Fit scoring: with a profile named by `GERMAN_JOBS_PROFILE`, each job gets `fit` with a score out of 100, the
   skills matched and missing, and the penalties. `search_jobs` takes `sort` (`title`, `newest` or `fit`).
 - Optional extra `germany-jobs-mcp[semantic]` mixes a local text embedding into the score

@@ -171,7 +171,8 @@ next to this one. It is not part of this project and I have not reviewed it.
 
 ## Limits
 
-- **The first search is slow.** With an empty cache it can take about a minute, and some clients may time out.
+- **The first search is slow.** With an empty cache the company boards took 45 s on 2026-12-08 (3.7 s once cached),
+  and some clients may time out. Boards not read within 50 s are listed in `failures`.
   Results are cached (company boards for 6 hours, the others for 1 hour), so searching again is much faster.
   The server also reads outdated company boards when it starts; `GERMAN_JOBS_WARMUP=0` turns this off.
 - **Arbeitnow may cover less than `days`.** Reading stops after 20 pages, which on 2026-11-29 reached back about
