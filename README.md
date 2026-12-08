@@ -120,7 +120,13 @@ Set `GERMAN_JOBS_GOOD_GERMAN=1` and `english_only` also keeps ads that ask for g
 (B1 to C2) stay hidden. Such an ad loses no fit points for German, but it is always listed after the other jobs,
 whatever the sort.
 
-## Fit score (optional)
+## Fit score (optional, experimental)
+
+**Do not rely on the order yet.** On 2026-12-08 the author marked 50 English ads from company boards and Arbeitnow as
+apply, maybe or no, without seeing the score. The ads were drawn at random from those with a wanted role in the title,
+leaving out titles above entry level. Of the 10 best-scored ads the author would apply to 7. Across all 50 it was 34,
+so 10 ads picked at random would give about the same. Apply and no ads had the same average score, 41. This is one
+person's answers on the rules score without the embedding, at commit `02e86d7` (`scripts/evaluate.py --fit`).
 
 Set `GERMAN_JOBS_PROFILE` to a TOML file and every job gets a `fit` score out of 100:
 
