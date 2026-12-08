@@ -28,6 +28,22 @@
           "description": "Optional TOML file with your own company list",
           "isRequired": false,
           "format": "filepath"
+        },
+        {
+          "name": "GERMAN_JOBS_PROFILE",
+          "description": "Optional TOML file with your skills, for the fit score",
+          "isRequired": false,
+          "format": "filepath"
+        },
+        {
+          "name": "GERMAN_JOBS_SEMANTIC",
+          "description": "Set to 1 to add a local text embedding to the fit score (needs the semantic extra)",
+          "isRequired": false
+        },
+        {
+          "name": "GERMAN_JOBS_WARMUP",
+          "description": "Set to 0 to stop the server reading company boards when it starts",
+          "isRequired": false
         }
       ]
     }
