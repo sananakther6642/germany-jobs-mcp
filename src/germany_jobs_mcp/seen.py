@@ -52,6 +52,8 @@ def _leave_out_long_links(result: SearchResult) -> None:
     """Keep the answer small enough for the client to show. Jobs left out are not remembered, so they stay new."""
     kept, characters = [], 0
     for job in result.jobs:
+        # a second link is not worth 2,000 characters: the job already has the company's own or a short one
+        job.also_on = [{"source": o["source"]} if o["source"] == "englishjobs" else o for o in job.also_on]
         if job.source == "englishjobs":
             characters += len(job.url)
             if characters > _LINK_BUDGET:

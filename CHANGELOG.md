@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Long englishjobs links no longer come back as second links in `also_on`, where they made large answers too big
+  to show again. The entry now names the source only.
+
 ## 1.0.0b3 (2026-12-09)
 
 A beta of 1.0.0, published to TestPyPI only.

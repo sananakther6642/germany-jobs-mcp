@@ -78,6 +78,16 @@ def test_a_short_answer_leaves_nothing_out():
     assert (len(result.jobs), result.failures) == (10, [])
 
 
+def test_a_long_link_listed_as_a_second_link_is_not_sent():
+    ad = job(1)
+    ad.also_on = [
+        {"source": "arbeitnow", "url": "https://example.org/2"},
+        {"source": "englishjobs", "url": "x" * 2_000},
+    ]
+    (result,) = run([ad]).jobs
+    assert result.also_on == [{"source": "arbeitnow", "url": "https://example.org/2"}, {"source": "englishjobs"}]
+
+
 def test_new_only_looks_past_the_first_fifty_matches(monkeypatch):
     today = dt.date.today()
     ads = [
