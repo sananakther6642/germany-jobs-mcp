@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0b2 (2026-12-09)
+
+A beta of 1.0.0, published to TestPyPI only.
 
 ### Changed
 - A query of several words, such as `test engineer`, needs all of them in the title or the whole phrase in the
