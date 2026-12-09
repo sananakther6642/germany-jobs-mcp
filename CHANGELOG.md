@@ -7,6 +7,8 @@
   are now listed in `same_company`.
 - The copies englishjobs lists for nearby towns no longer use up the search. It now looks at up to 100 different
   ads in at most 10 requests, jumps over long runs of copies, and says so in `failures`.
+- A large answer was too big for Claude Code to show, because each englishjobs link is about 2,000 characters.
+  One answer now holds about ten englishjobs jobs and says how many it left out.
 
 ## 1.0.0b2 (2026-12-09)
 
