@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- A failing `get_job`, `find_company` or tracker tool now says what is wrong, such as "unknown job id".
+
 ## 1.0.0b1 (2026-12-09)
 
 A beta of 1.0.0, published to TestPyPI only.

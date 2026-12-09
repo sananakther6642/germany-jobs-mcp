@@ -40,6 +40,21 @@ def test_search_tools_over_mcp(monkeypatch):
     assert call(build(), "search_jobs", {"days": 999}).is_error
 
 
+@pytest.mark.parametrize(
+    ("tool", "args", "message"),
+    [
+        ("get_job", {"job_id": "nonsense:123"}, "unknown job id"),
+        ("find_company", {}, "give a company name"),
+        ("list_applications", {}, "does not point to a file"),
+    ],
+)
+def test_tool_errors_say_what_is_wrong(monkeypatch, tmp_path, tool, args, message):
+    monkeypatch.setenv(tracker.ENV, str(tmp_path / "missing.db"))
+    result = call(build(), tool, args)
+    assert result.is_error
+    assert message in result.content[0].text
+
+
 def test_tracker_tools_only_with_a_tracker(monkeypatch, tmp_path):
     monkeypatch.setenv(tracker.ENV, str(tmp_path / "jobs.db"))
     assert {t.name for t in tools_of(build())} == {
