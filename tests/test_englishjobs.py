@@ -144,20 +144,32 @@ def numbers(urls):
 
 
 @pytest.mark.parametrize(
-    "pages,read",
+    "pages,read,why",
     [
-        ([distinct(n) for n in range(12)], [1, 2, 3, 4, 5]),
-        ([copies(n) for n in range(3)] + [distinct(n) for n in range(9)], [1, 2, 3, 5, 6, 7, 8, 9]),
-        ([copies(n) for n in range(30)], [1, 2, 3, 5, 9, 13, 17, 21, 25, 29]),
+        ([distinct(n) for n in range(12)], [1, 2, 3, 4, 5], "stopped after 100 different ads"),
+        (
+            [copies(n) for n in range(3)] + [distinct(n) for n in range(9)],
+            [1, 2, 3, 5, 6, 7, 8, 9],
+            "stopped after 101 different ads",
+        ),
+        ([copies(n) for n in range(30)], [1, 2, 3, 5, 9, 13, 17, 21, 25, 29], "page cap 10 reached"),
     ],
     ids=["all different", "copies first", "only copies"],
 )
-def test_copies_do_not_use_up_the_pages(pages, read):
+def test_copies_do_not_use_up_the_pages(pages, read, why):
     urls = []
     with serve(*pages, urls=urls):
         result = englishjobs.search("python")
     assert numbers(urls) == read
-    assert result.failures[-1].reason == f"page cap {len(read)} reached; older ads not checked"
+    assert result.failures[-1].reason == f"{why}; older ads not checked"
+
+
+@pytest.mark.parametrize("roles,each", [(2, 10), (3, 8), (5, 5)])
+def test_several_roles_share_the_requests(roles, each):
+    urls = []
+    with serve(*(copies(n) for n in range(40)), urls=urls):
+        englishjobs.search(" OR ".join(f"role{n}" for n in range(roles)))
+    assert len(urls) == roles * each
 
 
 def test_ads_after_a_long_run_of_copies_are_found_and_the_gap_is_reported():

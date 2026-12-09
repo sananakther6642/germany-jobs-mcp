@@ -6,6 +6,8 @@
 - Long englishjobs links no longer come back as second links in `also_on`, where they made large answers too big
   to show again. The entry now names the source only.
 - `new_only` showed an englishjobs ad again when another of its towns came first. Every town is now remembered.
+- A query with several roles could send 50 requests to englishjobs. It now sends at most 10 for a role and 25 in
+  all, and `failures` says whether the page limit or the 100 ads stopped it.
 
 ## 1.0.0b3 (2026-12-09)
 

@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 
 _BASE = "https://englishjobs.de"
 _ENOUGH_ADS = 100  # different ads looked at; the copies for other towns do not count
-_PAGE_CAP = 10  # requests, 20 ads per page
+_PAGE_CAP = 10  # requests for one role, 20 ads per page
+_ALL_ROLES_CAP = 25  # requests for "A OR B OR ..." together
 _SKIPPED = "some pages after many copies of one ad were skipped"
 _TTL = 3600
 _RESULT = re.compile(
@@ -133,7 +134,8 @@ def search(
     """Search englishjobs.de, newest first. "A OR B" runs one search per role."""
     roles = alternatives(query)
     # ponytail: at most 5 roles, to stay polite to the site
-    parts = [_search_one(role, location, days, english_only, entry_level, limit) for role in roles[:5]]
+    each = min(_PAGE_CAP, _ALL_ROLES_CAP // len(roles[:5]))
+    parts = [_search_one(role, location, days, english_only, entry_level, limit, each) for role in roles[:5]]
     result = parts[0]
     for part in parts[1:]:
         known = {_identity(job): job for job in result.jobs}
@@ -154,9 +156,9 @@ def search(
 
 
 def _search_one(
-    query: str, location: str, days: int, english_only: bool, entry_level: bool, limit: int
+    query: str, location: str, days: int, english_only: bool, entry_level: bool, limit: int, requests: int
 ) -> SearchResult:
-    """One query, stopping once enough jobs passed."""
+    """One query in at most that many requests, stopping once enough jobs passed."""
     days = max(1, min(days, 60))
     limit = max(1, min(limit, MOST))
     today = dt.date.today()
@@ -170,7 +172,7 @@ def _search_one(
     try:
         path = _path(query, location)
         page, stale = 1, 0  # stale: pages in a row with nothing but copies
-        for request in range(1, _PAGE_CAP + 1):
+        for request in range(1, requests + 1):
             known = len(seen)
             url = f"{_BASE}{path}?sort=date&format=md&page={page}"
             body = fetch(url, ttl=_TTL)
@@ -204,7 +206,10 @@ def _search_one(
             oldest = rows[-1]["posted"]
             if len(result.jobs) >= limit or (oldest and oldest < cutoff):
                 break
-            if len(seen) >= _ENOUGH_ADS or request == _PAGE_CAP:
+            if len(seen) >= _ENOUGH_ADS:
+                fail(f"stopped after {len(seen)} different ads; older ads not checked")
+                break
+            if request == requests:
                 fail(f"page cap {request} reached; older ads not checked")
                 break
             stale = stale + 1 if len(seen) == known else 0
