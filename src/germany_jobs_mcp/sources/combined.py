@@ -63,7 +63,8 @@ def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
     try:
         answer = discover.find(row["company"])
         for ad in boards.fetch_board(answer["company"]) if answer["found"] else []:
-            if same_title(ad["title"], row["title"]) and same_city(ad["location"], row["location"]):
+            towns = [row["location"], *row.get("also_in", [])]  # rows stored before 1.0.0b2 have no also_in
+            if same_title(ad["title"], row["title"]) and any(same_city(ad["location"], town) for town in towns):
                 # judge the ad again: the snippet hid most of it
                 keys = ("title", "company", "location", "date_origin", "source", "url")
                 job = build_job(
@@ -75,6 +76,7 @@ def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
                     | {
                         "new": row["new"],
                         "also_on": row["also_on"],
+                        "also_in": row.get("also_in", []),
                         "applied": row["applied"],
                         "description": ad["description"],
                         "full_text_from": ad["url"],
@@ -92,7 +94,7 @@ def _is_duplicate(job: Job, kept: Job) -> bool:
     return (
         company_key(job.company) == company_key(kept.company)
         and similar_title(job.title, kept.title)
-        and same_city(job.location, kept.location)
+        and any(same_city(town, kept.location) for town in [job.location, *job.also_in])
     )
 
 

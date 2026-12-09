@@ -25,6 +25,7 @@ class Job:
     permit_phrase: str | None
     salary: str | None = None  # euros as written in the ad; monthly and hourly pay end in "per month"/"per hour"
     new: bool | None = None  # False if an earlier search already returned it
+    also_in: list[str] = field(default_factory=list)  # other towns the same ad is listed for (englishjobs)
     # set by `all`: links to the same job on other sources
     also_on: list[dict[str, str]] = field(default_factory=list)
     # set by `all` when tracker is configured

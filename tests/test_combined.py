@@ -64,6 +64,13 @@ def test_duplicate_keeps_the_boards_copy_and_lists_the_other_links():
     assert result.fetched_count == 3
 
 
+def test_a_town_listed_on_the_copy_counts_for_the_duplicate_check():
+    copy = job("englishjobs", location="Hochreit")
+    copy.also_in = ["Munich"]
+    (only,) = run(boards=[job("boards", location="Munich")], englishjobs=[copy]).jobs
+    assert only.source == "boards"
+
+
 def test_same_title_in_two_cities_stays_two_jobs():
     result = run(boards=[job("boards", location="Berlin")], arbeitnow=[job("arbeitnow", location="Hamburg")])
     assert len(result.jobs) == 2

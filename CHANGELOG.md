@@ -9,6 +9,8 @@
 ### Fixed
 - A failing `get_job`, `find_company` or tracker tool now says what is wrong, such as "unknown job id".
 - `entry_level` now drops professor titles and level II and up, such as "Engineer II".
+- An englishjobs ad listed for many towns is now one job, with the other towns in `also_in`. One ad filled the
+  results 61 times before.
 
 ## 1.0.0b1 (2026-12-09)
 
