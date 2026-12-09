@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (1.0.0)
+## 1.0.0b1 (2026-12-09)
+
+A beta of 1.0.0, published to TestPyPI only.
 
 ### Added
 - `GERMAN_JOBS_GOOD_GERMAN=1` keeps ads that ask for good German and no more, which `english_only` would drop. They are listed after the other jobs.
