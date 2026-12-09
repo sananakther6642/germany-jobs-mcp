@@ -5,6 +5,8 @@
 ### Fixed
 - `check_applied` found nothing for "Acme" when the tracker said "Acme Software GmbH". Names that start the same
   are now listed in `same_company`.
+- The copies englishjobs lists for nearby towns no longer use up the search. It now looks at up to 100 different
+  ads in at most 10 requests, jumps over long runs of copies, and says so in `failures`.
 
 ## 1.0.0b2 (2026-12-09)
 

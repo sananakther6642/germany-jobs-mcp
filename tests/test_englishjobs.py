@@ -129,6 +129,45 @@ def test_unnamed_companies_in_two_towns_stay_two_jobs():
         assert len(englishjobs.search("python").jobs) == 2
 
 
+def distinct(number):
+    """A page of 20 ads that are all different and do not match the query."""
+    return page(*(block(f"p{number}n{i}", title=f"Welder {number}-{i}", snippet="Weld pipes.") for i in range(20)))
+
+
+def copies(number):
+    """A page filled by one ad, listed for 20 towns."""
+    return page(*(in_town(f"p{number}n{i}", f"Town{number}x{i}", title="Cook", snippet="Cook.") for i in range(20)))
+
+
+def numbers(urls):
+    return [int(url.rsplit("=", 1)[1]) for url in urls]
+
+
+@pytest.mark.parametrize(
+    "pages,read",
+    [
+        ([distinct(n) for n in range(12)], [1, 2, 3, 4, 5]),
+        ([copies(n) for n in range(3)] + [distinct(n) for n in range(9)], [1, 2, 3, 5, 6, 7, 8, 9]),
+        ([copies(n) for n in range(30)], [1, 2, 3, 5, 9, 13, 17, 21, 25, 29]),
+    ],
+    ids=["all different", "copies first", "only copies"],
+)
+def test_copies_do_not_use_up_the_pages(pages, read):
+    urls = []
+    with serve(*pages, urls=urls):
+        result = englishjobs.search("python")
+    assert numbers(urls) == read
+    assert result.failures[-1].reason == f"page cap {len(read)} reached; older ads not checked"
+
+
+def test_ads_after_a_long_run_of_copies_are_found_and_the_gap_is_reported():
+    pages = [copies(n) for n in range(19)] + [page(block("hit"))] * 6
+    with serve(*pages):
+        result = englishjobs.search("python")
+    assert [job.title for job in result.jobs] == ["Python Developer"]
+    assert "skipped" in result.failures[0].reason
+
+
 @pytest.mark.parametrize(
     "query,location,path",
     [
