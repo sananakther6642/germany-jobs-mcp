@@ -102,6 +102,14 @@ def test_is_senior_false(title):
         ("Student Helper AI test", "", True),
         ("Studentische Hilfskraft", "", True),
         ("Student Management System Developer", "", False),
+        ("Professor in Aerospace Policy", "", True),
+        ("Juniorprofessorin Robotik", "", True),
+        ("Researcher at the Professorship of Robotics", "", False),
+        ("Product Engineer II - 3D Reality Mapping (m/f/d)", "", True),
+        ("Software Developer III", "", True),
+        ("Software Engineer I", "", False),
+        ("Engineer, Phase II Studies", "", False),
+        ("Developer 3D Graphics", "", False),
     ],
 )
 def test_is_entry_level_blocked(title, desc, expected):

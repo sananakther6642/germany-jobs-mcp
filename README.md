@@ -103,7 +103,7 @@ flowchart LR
 | `location` | `"Germany"` | Germany, or a city |
 | `days` | `14` | 1 to 60 |
 | `english_only` | `true` | drop ads written in German or requiring German (see `GERMAN_JOBS_GOOD_GERMAN`) |
-| `entry_level` | `true` | drop senior, lead and management titles, internships, student and thesis posts, and ads asking 3 or more years |
+| `entry_level` | `true` | drop senior, lead, management and professor titles, level II and up (such as "Engineer II"), internships, student and thesis posts, and ads asking 3 or more years |
 | `limit` | `25` | 1 to 50 |
 | `new_only` | `false` | only jobs that no earlier search returned |
 | `sources` | all | any of `boards`, `arbeitnow`, `englishjobs` |
