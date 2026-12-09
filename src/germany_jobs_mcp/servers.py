@@ -3,18 +3,20 @@
 import json
 import os
 import threading
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
-from functools import partial
+from functools import partial, wraps
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from germany_jobs_mcp import __version__, seen
 from germany_jobs_mcp.filters import fit
+from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import SearchResult
 from germany_jobs_mcp.sources import boards, combined, discover, tracker
 
@@ -28,12 +30,26 @@ async def _lifespan(server: MCPServer) -> AsyncIterator[dict]:
     yield {}
 
 
+def _explained(tool: Callable[..., Any]) -> Callable[..., Any]:
+    """MCP hides the text of any other error, so pass on the ones written for the user."""
+
+    @wraps(tool)
+    def run(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return tool(*args, **kwargs)
+        except (ValueError, HttpError, tracker.TrackerError) as e:
+            raise ToolError(str(e)) from e
+
+    return run
+
+
 def _add_tracker_tools(server: MCPServer) -> None:
     @server.tool(
         description="Check the user's local application tracker (read-only) for a job. applied is true only "
         "when the URL matches, or the company matches and the title is similar. same_company lists other "
         "applications there."
     )
+    @_explained
     def check_applied(company: str, title: str | None = None, url: str | None = None) -> dict[str, Any]:
         return tracker.check_applied(company, title, url)
 
@@ -41,6 +57,7 @@ def _add_tracker_tools(server: MCPServer) -> None:
         description="List applications from the user's local tracker (read-only), newest first. "
         "since is a date as YYYY-MM-DD."
     )
+    @_explained
     def list_applications(
         status: str | None = None,
         since: str | None = None,
@@ -150,6 +167,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         description="One job by the id from search_jobs. For an englishjobs ad the full text comes from the company's "
         "own job board when it has one (full_text_from). " + _UNTRUSTED
     )
+    @_explained
     def get_job(job_id: str) -> dict[str, Any]:
         return combined.get_job(job_id, extra)
 
@@ -157,6 +175,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         description="Find a company's job board, from its career page address (best) or its name. Use add=true "
         "only when the user wants the company in future searches: it is appended to their own list. " + _UNTRUSTED
     )
+    @_explained
     def find_company(name: str = "", career_url: str = "", add: bool = False) -> dict[str, Any]:
         return discover.find(name, career_url, add)
 
