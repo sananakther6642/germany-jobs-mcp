@@ -18,16 +18,31 @@
 
 ---
 
-An MCP server that lets an assistant search recent jobs in Germany, filtered for English-friendly and entry-level roles.
+An MCP server that lets an assistant search recent jobs in Germany on 160 company career boards, Arbeitnow and
+englishjobs.de, filtered for English-friendly and entry-level roles.
 
 Searching job sites by hand, or with one-off scripts, gives uneven results. This server returns the same
 fields for every source, says what its filters dropped, and says what it could not check.
 
 ## Example
 
-A real run on 2026-12-06 (version 0.1.2), shown as a table:
+A real run of version 1.0.0 on 2026-12-09 with `search_jobs(query="robotics", days=14, limit=8)`.
+The company column is left out here.
 
-![search_jobs results for the query robotics, with the counts of filtered ads and one reported source limit](https://raw.githubusercontent.com/sananakther6642/germany-jobs-mcp/main/docs/demo.png)
+| Posted | Title | Location | Source | German required |
+|---|---|---|---|---|
+| 2026-12-08 | Robotics Software Engineer - Grasping | Munich | englishjobs | unknown |
+| 2026-12-07 | Robotics Software Engineer (m/f/d) AI Tools & Integration | Munich, Bavaria | arbeitnow | no |
+| 2026-12-07 | Robotics Data Engineer (m/f/d) Data Generation & Curation | Munich, Bavaria | arbeitnow | no |
+| 2026-12-06 | Forward Deployed Robotics Application Engineer | Munich | arbeitnow | no |
+| 2026-12-05 | Software Engineer – Robotics Swarming (All Genders) | Munich, Bavaria | arbeitnow | no |
+| 2026-12-05 | Robotics Software Engineer (m/f/d) – Mobile Robotic Platform & Infrastructure | Munich, Bavaria | arbeitnow | no |
+| 2026-12-09 | PhD - Embodiment-Aware Transfer of Human Skills to Robots | Baden-Baden | englishjobs | unknown |
+| 2026-12-08 | Postdoc: Agentic Ai For Self-Driving Labs In Materials Science | Schwarzenbek | englishjobs | unknown |
+
+The same answer reported 12,249 ads read and how many each filter dropped: 6,493 by date, 3,337 by location,
+2,320 by query, 73 as not entry level, 3 as needing German and 1 duplicate. It also reported one limit: Arbeitnow's
+page cap was reached, so older ads were not checked.
 
 ## Install
 
