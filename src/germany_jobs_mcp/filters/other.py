@@ -16,9 +16,12 @@ _YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2}))?\s*(?:ye
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
 _SENIOR = re.compile(
-    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer)\b",
+    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer|\w*professor(?:in)?)\b",
     re.I,
 )
+
+# "Engineer II" and up is a step above entry level, without being senior
+_HIGHER_LEVEL = re.compile(r"\b(?:engineer|developer|scientist|analyst|consultant)\s+(?:ii|iii|iv)\b", re.I)
 
 _INTERN = re.compile(
     r"\b(?:intern(?:ship)?|working[\s-]student|student(?:ische\w*|\s+(?:helper|assistant|job|worker))|werkstudent|thesis|abschlussarbeit|masterarbeit|praktik\w*|ausbildung|duales\s+studium)\b",
@@ -114,10 +117,10 @@ def is_senior(title: str) -> bool:
 def is_entry_level_blocked(title: str, description: str) -> bool:
     """Return True if the ad should be dropped for entry-level filtering.
 
-    Drops: senior titles, internships, working-student, thesis posts, and ads asking 3+ years.
+    Drops: senior titles, level II and up, internships, working-student, thesis posts, and ads asking 3+ years.
     Does NOT drop junior titles (they are entry-level).
     """
-    if is_senior(title) or _INTERN.search(title or ""):
+    if is_senior(title) or _HIGHER_LEVEL.search(title or "") or _INTERN.search(title or ""):
         return True
     if years_asked(description or "") is not None:
         return True
