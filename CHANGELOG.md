@@ -5,6 +5,7 @@
 ### Fixed
 - Long englishjobs links no longer come back as second links in `also_on`, where they made large answers too big
   to show again. The entry now names the source only.
+- `new_only` showed an englishjobs ad again when another of its towns came first. Every town is now remembered.
 
 ## 1.0.0b3 (2026-12-09)
 
