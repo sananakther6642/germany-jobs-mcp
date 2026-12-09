@@ -1,3 +1,6 @@
+import json
+import tomllib
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +14,13 @@ def test_version(capsys):
         main(["--version"])
     assert e.value.code == 0
     assert capsys.readouterr().out.strip() == f"germany-jobs-mcp {__version__}"
+
+
+def test_every_file_states_the_same_version():
+    root = Path(__file__).parent.parent
+    version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    server = json.loads((root / "server.json").read_text())
+    assert [__version__, server["version"], server["packages"][0]["version"]] == [version] * 3
 
 
 def test_no_argument_starts_the_server():
