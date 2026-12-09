@@ -31,16 +31,8 @@ A real run on 2026-12-06 (version 0.1.2), shown as a table:
 
 ## Install
 
-> These pages describe 1.0, which is not released yet. With the published 0.3.0, add `all` after `germany-jobs-mcp` in the commands below.
-
-To try the 1.0.0b3 beta, download its wheel from TestPyPI and run that file. It is a test build and can change.
-`--no-deps` downloads this package alone, and `uvx` then takes the dependencies from PyPI. Do not add TestPyPI as an
-index for the whole install, because anyone can upload packages there.
-
-```
-uvx --python 3.12 pip download --no-deps --index-url https://test.pypi.org/simple/ germany-jobs-mcp==1.0.0b3 -d beta
-claude mcp add germany-jobs-beta -- uvx --from "$PWD/beta/germany_jobs_mcp-1.0.0b3-py3-none-any.whl" germany-jobs-mcp
-```
+Coming from 0.x? Remove the argument after `germany-jobs-mcp` in your settings. `all` still starts, with a warning.
+The other old arguments stop with an explanation.
 
 You need [uv](https://docs.astral.sh/uv/). It runs the package from PyPI:
 
@@ -278,9 +270,9 @@ for anything commercial.
 | Greenhouse, Ashby, Lever, Recruitee | public job posting endpoints of each company | Their full legal terms were not reviewed. Lever's [API notes](https://github.com/lever/postings-api) say published jobs may be scraped by third parties. Ashby documents its endpoint for the employer's own careers page. |
 | Personio | public XML feed that an employer switches on | Documented for the employer's own website; third-party use is not explicitly granted. |
 
-The servers send an identifying User-Agent, pause between requests to one host, cache results, and refuse any host
-that is not listed. They never log in, apply or send messages. They write their cache and search history, and your company list when you
-call `find_company` with `add`. The optional semantic extra downloads its model once.
+The server sends an identifying User-Agent, pauses between requests to one host, caches results, and refuses any host
+that is not listed. It never logs in, applies or sends messages. It writes its cache and search history, and your
+company list when you call `find_company` with `add`. The optional semantic extra downloads its model once.
 
 ## Development
 
