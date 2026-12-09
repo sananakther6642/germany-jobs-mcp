@@ -33,6 +33,15 @@ A real run on 2026-12-06 (version 0.1.2), shown as a table:
 
 > These pages describe 1.0, which is not released yet. With the published 0.3.0, add `all` after `germany-jobs-mcp` in the commands below.
 
+To try the 1.0.0b1 beta, download its wheel from TestPyPI and run that file. It is a test build and can change.
+`--no-deps` downloads this package alone, and `uvx` then takes the dependencies from PyPI. Do not add TestPyPI as an
+index for the whole install, because anyone can upload packages there.
+
+```
+uvx --python 3.12 pip download --no-deps --index-url https://test.pypi.org/simple/ germany-jobs-mcp==1.0.0b1 -d beta
+claude mcp add germany-jobs-beta -- uvx --from "$PWD/beta/germany_jobs_mcp-1.0.0b1-py3-none-any.whl" germany-jobs-mcp
+```
+
 You need [uv](https://docs.astral.sh/uv/). It runs the package from PyPI:
 
 ```
