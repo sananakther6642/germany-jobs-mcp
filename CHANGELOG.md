@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-09)
+
+The first stable release. It holds everything in the three betas below and the changes listed here.
+
+### Coming from 0.3.0
+- One server replaces the five. Remove the argument after `germany-jobs-mcp` in your MCP client settings. `all` still
+  starts, with a warning. `boards`, `arbeitnow`, `englishjobs` and `tracker` stop with an explanation.
+- If you ran the tracker as its own server, delete that entry and set `GERMAN_JOBS_TRACKER_DB` on the main one.
+- New: 94 more company boards (160 in all), `find_company`, an optional and experimental fit score, and full ad text
+  for englishjobs ads that are on a company's board. The 1.0.0b1 notes list the rest.
 
 ### Changed
 - `germany-jobs-mcp all`, the usual 0.x setting, starts the server again and prints a warning to remove `all`.

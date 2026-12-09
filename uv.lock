@@ -451,7 +451,7 @@ wheels = [
 
 [[package]]
 name = "germany-jobs-mcp"
-version = "1.0.0b3"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
