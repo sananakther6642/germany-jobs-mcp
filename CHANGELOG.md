@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- `germany-jobs-mcp all`, the usual 0.x setting, starts the server again and prints a warning to remove `all`.
+
 ### Fixed
 - Long englishjobs links no longer come back as second links in `also_on`, where they made large answers too big
   to show again. The entry now names the source only.
