@@ -31,6 +31,15 @@ def test_no_argument_starts_the_server():
 
 def test_old_source_argument_explains_the_change(capsys):
     with pytest.raises(SystemExit) as e:
-        main(["all"])
+        main(["boards"])
     assert e.value.code == 2
     assert "sources" in capsys.readouterr().err
+
+
+def test_all_still_starts_the_server_and_warns_on_stderr(capsys):
+    with patch("germany_jobs_mcp.__main__.build") as build:
+        main(["all"])
+    build.return_value.run.assert_called_once_with("stdio")
+    output = capsys.readouterr()
+    assert "remove it" in output.err
+    assert output.out == ""  # stdout carries the protocol
