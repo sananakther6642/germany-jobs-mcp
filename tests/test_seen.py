@@ -51,6 +51,14 @@ def test_the_same_ad_under_another_id_is_not_new():
     assert [j.new for j in run([job(99)]).jobs] == [False]
 
 
+def test_a_merged_ad_is_not_new_when_another_of_its_towns_comes_first():
+    first, again = job(1), job(2)
+    first.location, first.also_in = "Ulm", ["Dachau"]
+    again.location, again.also_in = "Dachau", ["Ulm"]
+    run([first])
+    assert run([again], new_only=True).jobs == []
+
+
 def test_a_broken_history_file_is_ignored():
     run([job(1)])
     seen.path().write_text("not json", encoding="utf-8")

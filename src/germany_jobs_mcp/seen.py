@@ -24,8 +24,8 @@ def path() -> Path:
 
 
 def _keys(job: Job) -> list[str]:
-    # the second key recognises the same ad under another id or from another source
-    texts = [job.id, f"{job.company}|{job.title}|{job.location}".casefold()]
+    # the other keys recognise the same ad under another id, from another source or listed first for another town
+    texts = [job.id, *(f"{job.company}|{job.title}|{town}".casefold() for town in [job.location, *job.also_in])]
     return [hashlib.sha256(text.encode()).hexdigest()[:20] for text in texts]
 
 
