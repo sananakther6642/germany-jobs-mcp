@@ -77,11 +77,26 @@ def _has_word(haystack: str, word: str, german: bool) -> bool:
     return re.search(start + re.escape(word) + end, haystack) is not None
 
 
+def _has_phrase(text: str, words: list[str]) -> bool:
+    start = r"(?<!\w)" if words[0][0].isalnum() else ""
+    end = r"(?!\w)" if words[-1][-1].isalnum() else ""
+    return re.search(start + r"\W+".join(map(re.escape, words)) + end, text) is not None
+
+
 def matches_query(title: str, description: str, query: str) -> bool:
-    """True if every word of at least one alternative appears as a whole word."""
-    haystack = f"{title} {description}".lower()
+    """True if at least one alternative matches, as whole words.
+
+    One word may be anywhere. Several words must all be in the title, or stand together in the text.
+    """
     german = ad_language(description) == "de"
-    return any(all(_has_word(haystack, w, german) for w in part.lower().split()) for part in alternatives(query))
+    title, description = title.lower(), description.lower()
+
+    def matches(words: list[str]) -> bool:
+        if len(words) < 2:
+            return all(_has_word(f"{title} {description}", w, german) for w in words)
+        return all(_has_word(title, w, german) for w in words) or _has_phrase(description, words)
+
+    return any(matches(part.lower().split()) for part in alternatives(query))
 
 
 def title_match(title: str, query: str) -> bool:

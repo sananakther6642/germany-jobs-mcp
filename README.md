@@ -99,7 +99,7 @@ flowchart LR
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `query` | `""` | every word must appear as a whole word in the title or text (in German ads, words of 5 or more letters also match inside longer words). `QA OR test automation` searches several roles. Title matches come first (for englishjobs, all words in the title, or together as a phrase in the snippet) |
+| `query` | `""` | one word may appear anywhere in the title or text. Several words must all be in the title, or stand together as a phrase in the text. Words match whole (in German ads, words of 5 or more letters also match inside longer words). `QA OR test automation` searches several roles. Title matches come first. For englishjobs the text is its snippet |
 | `location` | `"Germany"` | Germany, or a city |
 | `days` | `14` | 1 to 60 |
 | `english_only` | `true` | drop ads written in German or requiring German (see `GERMAN_JOBS_GOOD_GERMAN`) |

@@ -107,6 +107,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         description="Search recent jobs in Germany across company career boards, Arbeitnow and englishjobs.de, "
         "with duplicates removed (also_on lists the other links). Show each result's url. "
         "sources limits the search; leave it empty to search everything. "
+        "Several query words must all be in the title or stand together in the text, so keep queries short. "
         'With a query, title matches come first, then newest; separate several roles with OR. sort="newest" ignores '
         'titles. With a profile each job has a fit score out of 100 and sort="fit" puts the best first. '
         "new is false for jobs an earlier search returned; new_only=true hides those. "
