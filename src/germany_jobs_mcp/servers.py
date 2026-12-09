@@ -47,7 +47,7 @@ def _add_tracker_tools(server: MCPServer) -> None:
     @server.tool(
         description="Check the user's local application tracker (read-only) for a job. applied is true only "
         "when the URL matches, or the company matches and the title is similar. same_company lists other "
-        "applications there."
+        "applications there, also under a longer or shorter name that starts the same: check those names."
     )
     @_explained
     def check_applied(company: str, title: str | None = None, url: str | None = None) -> dict[str, Any]:
