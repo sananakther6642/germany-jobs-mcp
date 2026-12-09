@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+- A query of several words, such as `test engineer`, needs all of them in the title or the whole phrase in the
+  text. Before, they could be anywhere, so unrelated ads matched.
+
 ### Fixed
 - A failing `get_job`, `find_company` or tracker tool now says what is wrong, such as "unknown job id".
 

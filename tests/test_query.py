@@ -24,6 +24,21 @@ def test_matches_query(text, query, expected):
     assert matches_query(text, "", query) is expected
 
 
+@pytest.mark.parametrize(
+    ("title", "text", "query", "expected"),
+    [
+        ("Aerodynamics Engineer", "You run wind tunnel test campaigns.", "test engineer", False),
+        ("Engineer, Flight Test", "", "test engineer", True),
+        ("Software Developer", "We need a Test Engineer for our rigs.", "test engineer", True),
+        ("Software Developer", "Join as test-engineer.", "test engineer", True),
+        ("Backend Developer", "Our stack is Python.", "python", True),
+        ("Aerodynamics Engineer", "You run test campaigns.", "QA OR test engineer", False),
+    ],
+)
+def test_several_words_must_be_in_the_title_or_together_in_the_text(title, text, query, expected):
+    assert matches_query(title, text, query) is expected
+
+
 def test_long_words_match_inside_german_compounds_in_german_ads():
     assert matches_query("Softwareentwickler", GERMAN, "software")
 

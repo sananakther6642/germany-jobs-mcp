@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
-from germany_jobs_mcp.sources.common import MOST, alternatives, build_job, matches_query, rejected, title_match
+from germany_jobs_mcp.sources.common import MOST, alternatives, build_job, matches_query, rejected
 
 logger = logging.getLogger(__name__)
 
@@ -108,15 +108,6 @@ def _build(row: dict[str, Any]) -> Job:
     return dataclasses.replace(job, german_required=True if job.german_required else None)
 
 
-def _is_about(title: str, snippet: str, query: str) -> bool:
-    """The site matches loosely: want every word in the title, or the words together in the snippet."""
-    if not query.strip() or title_match(title, query):
-        return True
-    phrase = r"\W+".join(map(re.escape, query.split()))
-    # title and snippet are checked apart, so a phrase cannot span the two
-    return matches_query("", snippet, query) and re.search(phrase, snippet, re.I) is not None
-
-
 def search(
     query: str = "",
     location: str = "Germany",
@@ -179,7 +170,7 @@ def _search_one(
                     if identity in seen:
                         continue
                     seen.add(identity)
-                    if _is_about(job.title, row["snippet"], query):
+                    if matches_query(job.title, row["snippet"], query):  # the site matches loosely
                         reason = rejected(
                             job, row["snippet"], query="", english_only=english_only, entry_level=entry_level
                         )
