@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0b3 (2026-12-09)
+
+A beta of 1.0.0, published to TestPyPI only.
 
 ### Fixed
 - `check_applied` found nothing for "Acme" when the tracker said "Acme Software GmbH". Names that start the same
