@@ -114,7 +114,9 @@ language, `german_required` with the matched phrase, years asked, seniority, any
 (pay in euros, quoted from the ad text; monthly and hourly pay end in "per month" or "per hour", and most ads
 state none). Unknown
 values are `null` or `"unknown"`, and such jobs are kept. englishjobs lists one ad once for every town nearby, so
-copies with the same title, company and date become one job, and `also_in` names the other towns.
+copies with the same title, company and date become one job, and `also_in` names the other towns. Its links are about
+2,000 characters each, so one answer holds about ten of its jobs. `failures` says how many were left out, and a search
+with `new_only` returns them next.
 
 `new` is `false` for a job that an earlier search already returned. The history is a file of hashed job keys in the
 cache folder (`~/.cache/germany-jobs-mcp/seen.json`), kept for 90 days. Delete it to start over. `new_only` looks
