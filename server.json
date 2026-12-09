@@ -7,12 +7,12 @@
     "url": "https://github.com/sananakther6642/germany-jobs-mcp",
     "source": "github"
   },
-  "version": "1.0.0b1",
+  "version": "1.0.0b2",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "germany-jobs-mcp",
-      "version": "1.0.0b1",
+      "version": "1.0.0b2",
       "transport": {
         "type": "stdio"
       },
