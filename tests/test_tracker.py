@@ -98,3 +98,18 @@ def test_missing_database_is_a_clear_error(monkeypatch, tmp_path, value):
         monkeypatch.setenv("GERMAN_JOBS_TRACKER_DB", value)
     with pytest.raises(tracker.TrackerError, match="GERMAN_JOBS_TRACKER_DB"):
         tracker.list_applications()
+
+
+@pytest.mark.parametrize("asked", ["Acme", "Acme Tools Software GmbH"])
+def test_a_company_name_that_starts_the_same_is_listed_not_counted(db, asked):
+    with sqlite3.connect(db) as c:
+        c.execute("insert into jobs(company, role) values ('Acme Tools GmbH', 'Python Developer')")
+    c.close()
+    result = tracker.check_applied(asked, "Python Developer")
+    assert "Acme Tools GmbH" in [row["company"] for row in result["same_company"]]
+    assert "Acme Tools GmbH" not in [row["company"] for row in result["matches"]]
+
+
+@pytest.mark.parametrize("asked", ["Acm", "Tools"])
+def test_part_of_a_word_or_a_later_word_is_not_the_company(db, asked):
+    assert tracker.check_applied(asked)["same_company"] == []

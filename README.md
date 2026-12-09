@@ -182,6 +182,8 @@ Set `GERMAN_JOBS_TRACKER_DB` to a SQLite file with a table
 
 - The file is opened read-only and no other column is selected.
 - `search_jobs` marks jobs you already applied to, matched by URL, or by company and a similar title. It never drops them.
+- `check_applied` also lists applications under a name that starts the same, such as "Acme Mobility" when you ask for
+  "Acme". These go in `same_company` and never count as applied.
 - The server sends the database nowhere, but your MCP client passes tool results to its model.
 
 For Claude Code, add `-e GERMAN_JOBS_TRACKER_DB=/path/to/jobs.db` before the `--` in the `claude mcp add` command.

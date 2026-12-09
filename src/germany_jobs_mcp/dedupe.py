@@ -9,10 +9,19 @@ _LEGAL = re.compile(
 )
 
 
-def company_key(name: str) -> str:
+def _company_words(name: str) -> list[str]:
     lowered = (name or "").casefold()
-    words = _LEGAL.sub(" ", lowered).split()
-    return "".join(words) or "".join(lowered.split())
+    return _LEGAL.sub(" ", lowered).split() or lowered.split()
+
+
+def company_key(name: str) -> str:
+    return "".join(_company_words(name))
+
+
+def starts_the_same(a: str, b: str) -> bool:
+    """True if one name begins with all the words of the other, as "Acme" and "Acme Mobility" do."""
+    shorter, longer = sorted((_company_words(a), _company_words(b)), key=len)
+    return bool(shorter) and longer[: len(shorter)] == shorter
 
 
 def _title_key(title: str) -> str:

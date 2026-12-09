@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from germany_jobs_mcp.dedupe import company_key, similar_title
+from germany_jobs_mcp.dedupe import company_key, similar_title, starts_the_same
 
 ENV = "GERMAN_JOBS_TRACKER_DB"
 _SELECT = "select id, company, role, job_url, applied_date, status from jobs"
@@ -63,6 +63,8 @@ def match(
                 applied.append(row | {"matched_by": "company_title"})
             else:
                 same_company.append(row)
+        elif starts_the_same(company, row["company"]):  # may be a sister company, so never counted as applied
+            same_company.append(row)
     return applied, same_company
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `check_applied` found nothing for "Acme" when the tracker said "Acme Software GmbH". Names that start the same
+  are now listed in `same_company`.
+
 ## 1.0.0b2 (2026-12-09)
 
 A beta of 1.0.0, published to TestPyPI only.
