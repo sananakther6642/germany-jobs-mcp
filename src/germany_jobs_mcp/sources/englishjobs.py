@@ -18,7 +18,9 @@ from germany_jobs_mcp.sources.common import MOST, alternatives, build_job, match
 logger = logging.getLogger(__name__)
 
 _BASE = "https://englishjobs.de"
-_PAGE_CAP = 5  # 20 ads per page
+_ENOUGH_ADS = 100  # different ads looked at; the copies for other towns do not count
+_PAGE_CAP = 10  # requests, 20 ads per page
+_SKIPPED = "some pages after many copies of one ad were skipped"
 _TTL = 3600
 _RESULT = re.compile(
     r"^\[### (?P<title>[^\n]+?)\]\((?P<link>/clickout[^)\s]*)\)\s*\n"
@@ -167,7 +169,9 @@ def _search_one(
 
     try:
         path = _path(query, location)
-        for page in range(1, _PAGE_CAP + 1):
+        page, stale = 1, 0  # stale: pages in a row with nothing but copies
+        for request in range(1, _PAGE_CAP + 1):
+            known = len(seen)
             url = f"{_BASE}{path}?sort=date&format=md&page={page}"
             body = fetch(url, ttl=_TTL)
             result.cache_age_seconds = max(result.cache_age_seconds or 0, cache_age(url) or 0)
@@ -200,8 +204,14 @@ def _search_one(
             oldest = rows[-1]["posted"]
             if len(result.jobs) >= limit or (oldest and oldest < cutoff):
                 break
-        else:
-            fail(f"page cap {_PAGE_CAP} reached; older ads not checked")
+            if len(seen) >= _ENOUGH_ADS or request == _PAGE_CAP:
+                fail(f"page cap {request} reached; older ads not checked")
+                break
+            stale = stale + 1 if len(seen) == known else 0
+            step = min(2 ** max(stale - 1, 0), 4)  # one ad can have hundreds of copies, so jump over them
+            if step > 1 and not any(f.reason == _SKIPPED for f in result.failures):
+                fail(_SKIPPED)
+            page += step
     except ValueError as e:
         fail(str(e))
     except HttpError as e:
