@@ -108,6 +108,18 @@ def _build(row: dict[str, Any]) -> Job:
     return dataclasses.replace(job, german_required=True if job.german_required else None)
 
 
+def _identity(job: Job) -> tuple[str, str, dt.date | None, str]:
+    """The site lists one ad once for every town nearby. Without a company name the town still tells ads apart."""
+    town = job.location if job.company.startswith("Unknown (") else ""
+    return (job.title.casefold(), job.company.casefold(), job.posted, town.casefold())
+
+
+def _add_towns(job: Job, copy: Job) -> None:
+    for town in [copy.location, *copy.also_in]:
+        if town and town != job.location and town not in job.also_in:
+            job.also_in.append(town)
+
+
 def search(
     query: str = "",
     location: str = "Germany",
@@ -122,8 +134,12 @@ def search(
     parts = [_search_one(role, location, days, english_only, entry_level, limit) for role in roles[:5]]
     result = parts[0]
     for part in parts[1:]:
-        known = {job.id for job in result.jobs}
-        result.jobs += [job for job in part.jobs if job.id not in known]
+        known = {_identity(job): job for job in result.jobs}
+        for job in part.jobs:
+            if first := known.get(_identity(job)):
+                _add_towns(first, job)
+            else:
+                result.jobs.append(job)
         result.fetched_count += part.fetched_count
         result.failures += [f for f in part.failures if f not in result.failures]
         for reason, count in part.dropped.items():
@@ -144,7 +160,7 @@ def _search_one(
     today = dt.date.today()
     cutoff = today - dt.timedelta(days=days)
     result = SearchResult()
-    seen: set[tuple[str, str, str]] = set()
+    seen: dict[tuple[str, str, dt.date | None, str], Job] = {}
 
     def fail(reason: str) -> None:
         result.failures.append(SourceFailure("englishjobs", reason))
@@ -166,10 +182,11 @@ def _search_one(
                     reason = "date"
                 else:
                     job = _build(row)
-                    identity = (job.title.casefold(), job.company.casefold(), job.location.casefold())
-                    if identity in seen:
+                    identity = _identity(job)
+                    if first := seen.get(identity):
+                        _add_towns(first, job)
                         continue
-                    seen.add(identity)
+                    seen[identity] = job
                     if matches_query(job.title, row["snippet"], query):  # the site matches loosely
                         reason = rejected(
                             job, row["snippet"], query="", english_only=english_only, entry_level=entry_level

@@ -90,6 +90,45 @@ def test_repeated_ad_is_kept_once():
         assert len(englishjobs.search("python").jobs) == 1
 
 
+def in_town(key, town, **kw):
+    return block(key, **kw).replace("* Ulm", f"* {town}")
+
+
+def test_one_ad_listed_for_several_towns_is_one_job():
+    with serve(page(block("a1"), in_town("a2", "Dachau"), in_town("a3", "Germering"))):
+        (job,) = englishjobs.search("python").jobs
+    assert (job.location, job.also_in) == ("Ulm", ["Dachau", "Germering"])
+
+
+def test_towns_found_by_another_role_are_added():
+    def fake(url, **kw):
+        town = "Dachau" if "/tester?" in url else "Ulm"
+        return page(in_town(town, town, snippet="QA and tester duties.")) if url.endswith("page=1") else page()
+
+    with patch.object(englishjobs, "fetch", fake):
+        (job,) = englishjobs.search("qa OR tester", entry_level=False).jobs
+    assert (job.location, job.also_in) == ("Ulm", ["Dachau"])
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        in_town("a2", "Dachau", day=TODAY - dt.timedelta(days=1)),
+        in_town("a2", "Dachau", title="Java Python Developer"),
+    ],
+)
+def test_another_day_or_title_stays_a_second_job(second):
+    with serve(page(block("a1"), second)):
+        assert len(englishjobs.search("python").jobs) == 2
+
+
+def test_unnamed_companies_in_two_towns_stay_two_jobs():
+    unnamed = "IT & Internet Karriere"
+    body = page(block("a1"), in_town("a2", "Dachau")).replace("Acme *Tools* GmbH", unnamed)
+    with serve(body):
+        assert len(englishjobs.search("python").jobs) == 2
+
+
 @pytest.mark.parametrize(
     "query,location,path",
     [
