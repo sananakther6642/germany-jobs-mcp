@@ -51,6 +51,10 @@ def test_ad_language_empty():
         ("You are 18-30 years old.", None),
         ("20 years of experience in the market.", None),
         ("25 years on the market. You bring 3+ years of experience.", 3),
+        ("You have worked as a developer for over 3 years.", 3),
+        ("You have been coding for more than 5 years.", 5),
+        ("You have been working in robotics since 5 years.", 5),
+        ("Experience since 3 years in Python", 3),
     ],
 )
 def test_years_asked(text, expected):
@@ -169,6 +173,11 @@ def test_in_germany_keeps_german_and_unknown(loc):
         "Basel, Basel-Stadt, Switzerland",
         "London, UK",
         "Frankfurt am Main, Allemagne X, Netherlands",
+        "Remote / UK",
+        "London | Hybrid",
+        "London; Remote",
+        "Remote or London",
+        "Spain/Portugal/Remote",
     ],
 )
 def test_in_germany_drops_foreign(loc):

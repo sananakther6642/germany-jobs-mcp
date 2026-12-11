@@ -17,8 +17,11 @@ _DE_WORDS = re.compile(
 _YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2}))?\s*(?:years?|yrs?|jahre?)\b", re.I)
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
+# "for over 5 years" is a company's history only when the company is the subject: "we have been ... for over"
 _BEFORE_NOT_EXPERIENCE = re.compile(
-    r"\b(?:for (?:over|more than|nearly|almost)|since|founded|limited to|befristet (?:auf|für)|seit(?: über| mehr als)?)\s+$",
+    r"(?:\b(?:we(?:['\u2019]ve| have)(?: been)?|wir|(?:our|the) company has(?: been)?)\b[^.!?\n]{0,50}"
+    r"\b(?:for (?:over|more than|nearly|almost)|since|seit(?: über| mehr als)?)|"
+    r"\b(?:founded|limited to|befristet (?:auf|für)))\s+$",
     re.I,
 )
 
@@ -82,7 +85,10 @@ def in_location(location: str, wanted: str, *, strict: bool = False) -> bool:
             # "DE" only counts in capitals and after a comma, as in "Berlin, DE"
             return bool(_GERMAN_PLACE.search(location) or re.search(r",\s*DE\b", location))
         # "Munich or London" is open in Germany; "Frankfurt am Main, Netherlands" is one place abroad
-        return any(not _FOREIGN.search(place) for place in _CHOICES.split(location or ""))
+        places = _CHOICES.split(location or "")
+        return not _FOREIGN.search(location or "") or any(
+            _GERMAN_PLACE.search(place) and not _FOREIGN.search(place) for place in places
+        )
     return bool(re.search(rf"(?<!\w){re.escape(one_spelling(wanted))}(?!\w)", one_spelling(location or "")))
 
 
@@ -127,7 +133,7 @@ def _not_experience(text: str, match: re.Match, years: int) -> bool:
     return (
         years > 15
         or bool(re.match(r"\s*(?:old|alt|of age|ago)\b", text[match.end() : match.end() + 12], re.I))
-        or bool(_BEFORE_NOT_EXPERIENCE.search(text[max(0, match.start() - 30) : match.start()]))
+        or bool(_BEFORE_NOT_EXPERIENCE.search(text[max(0, match.start() - 90) : match.start()]))
     )
 
 
