@@ -87,7 +87,7 @@ _PREFIX_OK = re.compile(
 _NOT_NEEDED = re.compile(
     r"\bno\s+german(?:\s+language)?(?:\s+(?:skills?|knowledge))?\s+(?:(?:is|are)\s+)?(?:required|needed|necessary)\b|"
     r"\b(?:don['\u2019]t|do not|doesn['\u2019]t|does not)\s+(?:need|have)\s+to\s+speak\s+german\b"
-    r"(?!\s+(?:perfectly|fluently|well))(?![^.!?\n]*\bbut\b)|"
+    r"(?!\s+(?:perfectly|fluently|well))(?![^.!?\n]{0,200}\bbut\b)|"
     r"\bgerman(?:\s+(?:language\s+)?skills?)?\s+(?:is|are)\s+not\s+(?:necessary|needed)\b",
     re.I,
 )
