@@ -174,6 +174,19 @@ def test_in_germany_drops_foreign(loc):
     assert in_location(loc, "Germany") is False
 
 
+@pytest.mark.parametrize(
+    "loc,wanted",
+    [
+        ("München, Bayern", "Munich"),
+        ("Munich, Germany", "München"),
+        ("Köln", "Cologne"),
+        ("Nuremberg", "Nürnberg"),
+    ],
+)
+def test_in_city_in_either_spelling(loc, wanted):
+    assert in_location(loc, wanted) is True
+
+
 def test_in_city():
     assert in_location("Berlin, Germany", "berlin") is True
     assert in_location("Hamburg", "Berlin") is False

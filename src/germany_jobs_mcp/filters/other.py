@@ -2,6 +2,8 @@
 
 import re
 
+from germany_jobs_mcp.dedupe import one_spelling
+
 # English and German function words used for language detection
 _EN_WORDS = re.compile(
     r"\b(?:the|and|of|to|in|is|for|with|you|your|we|our|will|are|this|that|have|from|be|as|an|at|on|by|or|it|not|they|their|can|work|team|join|looking|experience|skills|role|position)\b",
@@ -77,7 +79,7 @@ def in_location(location: str, wanted: str, *, strict: bool = False) -> bool:
             # "DE" only counts in capitals and after a comma, as in "Berlin, DE"
             return bool(_GERMAN_PLACE.search(location) or re.search(r",\s*DE\b", location))
         return not _FOREIGN.search(location or "")
-    return bool(re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", location or "", re.I))
+    return bool(re.search(rf"(?<!\w){re.escape(one_spelling(wanted))}(?!\w)", one_spelling(location or "")))
 
 
 def ad_language(text: str) -> str:

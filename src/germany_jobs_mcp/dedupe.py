@@ -42,6 +42,11 @@ _SPELLINGS = {
 _NOT_A_CITY = {"germany", "deutschland", "de", "remote", "hybrid", "office", "on", "site"}
 
 
+def one_spelling(location: str) -> str:
+    """Lower case, with German city names written one way."""
+    return re.sub(r"[^\W\d_]+", lambda word: _SPELLINGS.get(word[0], word[0]), location.casefold())
+
+
 def _places(location: str) -> set[str]:
     """The words naming places, in one spelling."""
     words = re.findall(r"[^\W\d_]+", (location or "").casefold())

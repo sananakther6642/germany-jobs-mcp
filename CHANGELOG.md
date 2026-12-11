@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A search for a city now finds ads that spell it the other way, such as "München" for "Munich".
 - A company's age, an applicant's age and a contract length are no longer read as years of experience.
 - Ads that ask for "C1-level German" or "B2 level German" are now flagged as requiring German.
 - "No German required" and "you don't need to speak German" are no longer flagged as requiring German.
