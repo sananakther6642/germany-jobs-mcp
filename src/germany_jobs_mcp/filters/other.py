@@ -23,7 +23,7 @@ _BEFORE_NOT_EXPERIENCE = re.compile(
 )
 
 _SENIOR = re.compile(
-    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer|\w*professor(?:in)?)\b",
+    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|(?<!technical )staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer|\w*professor(?:in)?)\b",
     re.I,
 )
 

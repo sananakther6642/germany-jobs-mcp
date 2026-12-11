@@ -88,6 +88,7 @@ def test_is_senior_true(title):
         "Test Automation Engineer",
         "Police Officer",
         "Junior Compliance Officer",
+        "Member of Technical Staff",
     ],
 )
 def test_is_senior_false(title):

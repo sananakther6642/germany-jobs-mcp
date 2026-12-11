@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- "Member of Technical Staff" is no longer treated as a senior title.
 - A job open in Germany or abroad, such as "Munich or London", is kept in a Germany search.
 - A search for a city now finds ads that spell it the other way, such as "München" for "Munich".
 - A company's age, an applicant's age and a contract length are no longer read as years of experience.
