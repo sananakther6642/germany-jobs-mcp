@@ -25,8 +25,10 @@ _RED = re.compile(
     # --- DE_EXTRA: "gute/fließende Deutsch- und …" construction ---
     r"(?:gute|guten|gutes|fließende|sichere|exzellente|ausgezeichnete)[rsn]?\s+deutsch-\s*(?:und|sowie|&)|"
     # --- upstream GERMAN_BODY_RED (years sub-pattern removed) ---
-    r"(?:good|very good|excellent|strong|solid|fluent|business[- ]fluent|proficient|professional|conversational|advanced)\s+(?:written\s+and\s+spoken\s+|command\s+of\s+|knowledge\s+of\s+)?german|"
-    r"german\s*(?:language\s*)?(?:level|skills?|proficiency|fluency)?\s*(?:at\s+)?[:(\-]?\s*(?:b1|b2|c1|c2|fluent|native)\b|"
+    r"(?:good|very good|excellent|strong|solid|fluent|business[- ]fluent|business[- ]level|proficient|professional|conversational|advanced)\s+(?:written\s+and\s+spoken\s+|command\s+of\s+|knowledge\s+of\s+)?(?:the\s+)?german|"
+    r"german\s*(?:language\s*)?(?:level|skills?|proficiency|fluency)?\s*(?:at\s+(?:least\s+)?)?[:(\-]?\s*(?:b1|b2|c1|c2|fluent|native)\b|"
+    r"\b(?:b1|b2|c1|c2)\s+(?:level\s+)?in\s+german\b|"
+    r"\bcommunicat\w*\s+(?:confidently|fluently|comfortably|effortlessly|effectively)\s+in\s+german\b|"
     r"verhandlungssicher|flie(?:ß|ss)end(?:e|es|en)?\s+deutsch|deutsch\s*\(?\s*(?:flie(?:ß|ss)end|verhandlungssicher|muttersprach)|"
     r"(?:gute|gutes|guten|guter|sehr gute|sehr gutes|sehr guten|ausgezeichnete|exzellente|fundierte|sichere|gute bis sehr gute)\s+deutsch|"
     r"deutsch(?:kenntnisse)?\s*(?:auf\s*|mind\.?\s*|mindestens\s*)?(?:niveau\s*)?\(?\s*(?:b1|b2|c1|c2)\b|"
