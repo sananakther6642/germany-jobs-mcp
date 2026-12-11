@@ -15,6 +15,11 @@ _DE_WORDS = re.compile(
 _YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2}))?\s*(?:years?|yrs?|jahre?)\b", re.I)
 _YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
 
+_BEFORE_NOT_EXPERIENCE = re.compile(
+    r"\b(?:for (?:over|more than|nearly|almost)|since|founded|limited to|befristet (?:auf|für)|seit(?: über| mehr als)?)\s+$",
+    re.I,
+)
+
 _SENIOR = re.compile(
     r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer|\w*professor(?:in)?)\b",
     re.I,
@@ -96,17 +101,28 @@ def years_asked(text: str) -> int | None:
 
     For a range like "2-3 years", returns 2 (the lower bound). For a bare "2 years", returns None.
     """
+    text = text or ""
     best = None
-    for m in _YEARS.finditer(text or ""):
+    for m in _YEARS.finditer(text):
         lo = int(m.group(1))
         hi = int(m.group(2)) if m.group(2) else lo
-        if hi >= 3 and (best is None or lo < best):
+        if hi >= 3 and not _not_experience(text, m, lo) and (best is None or lo < best):
             best = lo
-    for m in _YEARS_MIN.finditer(text or ""):
+    for m in _YEARS_MIN.finditer(text):
         n = int(m.group(1))
-        if n >= 3 and (best is None or n < best):
+        if n >= 3 and not _not_experience(text, m, n) and (best is None or n < best):
             best = n
     return best
+
+
+def _not_experience(text: str, match: re.Match, years: int) -> bool:
+    """An age, a company's history or a contract length, not experience asked of the applicant."""
+    # ponytail: above 15 it is never an ask; a company claim of fewer years with no cue word still counts
+    return (
+        years > 15
+        or bool(re.match(r"\s*(?:old|alt|of age|ago)\b", text[match.end() : match.end() + 12], re.I))
+        or bool(_BEFORE_NOT_EXPERIENCE.search(text[max(0, match.start() - 30) : match.start()]))
+    )
 
 
 def is_senior(title: str) -> bool:
