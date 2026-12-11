@@ -34,7 +34,7 @@ _RED = re.compile(
     r"\b(?:fluent|fluency|proficient|proficiency)\s+in\s+(?:both\s+)?(?:english\s+(?:and|&)\s+)?german\b|"
     r"\bgerman\s+(?:and|&)\s+english\s+(?:fluency|skills)?\s*(?:are\s+)?(?:required|mandatory|essential|a must)|"
     r"(?:kommuniz\w*|kommunikation\w*|sprichst|sprechen|bewegst\s+dich|austausch|verständigen)[^.]{0,60}\b(?:auf|in)\s+deutsch|"
-    r"deutsch\w*[^.]{0,30}\b(?:b1|b2|c1|c2)\b|\b(?:b1|b2|c1|c2)[- ]deutsch|\b(?:b1|b2|c1|c2)[- ]+german\b|"
+    r"deutsch\w*[^.]{0,30}\b(?:b1|b2|c1|c2)\b|\b(?:b1|b2|c1|c2)[- ]deutsch|\b(?:b1|b2|c1|c2)(?:[- ]+level)?[- ]+german\b|"
     r"\bdeutschkenntnisse\s+(?:erforderlich|zwingend|vorausgesetzt|unabdingbar)\b|"
     r"\b(?:b1|b2|c1|c2)[- ]?(?:niveau\s+)?(?:ist\s+)?ausreichend|"
     r"\bsehr\s+gut\s+deutsch|\bdeutsch\w*[^.]{0,40}\b(?:nutzt|sprichst|beherrschst|sprechen)\s+(?:du|sie)\s+(?:flie(?:ß|ss)end|sicher|verhandlungssicher)|"

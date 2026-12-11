@@ -146,6 +146,9 @@ def test_good_german_ads_come_after_all_others_when_switched_on(monkeypatch, sor
         "Deutsch (B2)",
         "fließend Deutsch",
         "verhandlungssicheres Deutsch",
+        # the word "level" between the grade and the language
+        "Fluent in English and at least C1-level German. This requirement is mandatory.",
+        "B2 level German",
     ],
 )
 def test_required(text):

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Ads that ask for "C1-level German" or "B2 level German" are now flagged as requiring German.
+
 ## 1.0.0 (2026-12-09)
 
 The first stable release. It holds everything in the three betas below and the changes listed here.
