@@ -176,11 +176,35 @@ def test_required(text):
         "No German required.",
         "You don't need to speak German.",
         "Excellent German skills are not necessary.",
+        # knowledge of something German is not the language
+        "Good knowledge of the German labour market",
+        "Strong command of the German grid codes",
     ],
 )
 def test_not_required(text):
     result = german_required(text)
     assert result is None, f"Should NOT flag optional German in: {text!r}"
+
+
+# a "not needed" or "no" that is about something else, or only about one level, must not hide a demand
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Fluent German required, prior industry experience not needed",
+        "Native German speaker, previous experience not necessary",
+        "Fluent German is required; a degree is not necessary",
+        "You speak fluent German; relocation is not necessary.",
+        "Good German skills required, Java not needed",
+        "You don't need to speak German perfectly, but B2 is required.",
+        "You don't need to speak German fluently, but B1 is required.",
+        "No German skills needed for the first year, after that German B2 is required.",
+        "Without German C1 we cannot consider your application.",
+        "No C1 German certificate, no interview.",
+        "You will work with no German colleagues; fluent German is required.",
+    ],
+)
+def test_required_despite_another_negation(text):
+    assert german_required(text) is not None, f"Should detect required German in: {text!r}"
 
 
 def test_empty_input():
