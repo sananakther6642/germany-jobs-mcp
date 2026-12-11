@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-11)
+
+Bug fixes: fewer jobs are dropped or flagged by mistake.
 
 - `find_company` reads the company from an embedded Greenhouse board address instead of answering "embed".
 - "Member of Technical Staff" is no longer treated as a senior title.
