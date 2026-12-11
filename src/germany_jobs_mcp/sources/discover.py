@@ -21,7 +21,13 @@ _KEEP = 30 * 86400
 _BY_NAME = ("personio", "greenhouse", "ashby", "lever", "recruitee")
 # career page address -> system, host key
 _ADDRESSES = (
-    (r"(?:job-)?boards(?:\.eu)?\.greenhouse\.io/([\w.-]+)", "greenhouse", ""),
+    # an embedded board names the company in "for=", not in the path
+    (
+        r"(?:job-)?boards(?:\.eu)?\.greenhouse\.io/"
+        r"(?:embed/job_(?:board|app)\?(?:[^#]*&)?for=|(?!embed/))([\w.-]+)",
+        "greenhouse",
+        "",
+    ),
     (r"jobs\.ashbyhq\.com/([\w.-]+)", "ashby", ""),
     (r"jobs\.lever\.co/([\w.-]+)", "lever", ""),
     (r"jobs\.eu\.lever\.co/([\w.-]+)", "lever", "eu"),
@@ -35,7 +41,7 @@ def from_url(url: str) -> dict[str, str] | None:
     """The board named by a career page address, or None."""
     address = re.sub(r"^https?://", "", url.strip())
     for pattern, ats, host in _ADDRESSES:
-        if match := re.match(pattern + r"(?=[/?#]|$)", address):
+        if match := re.match(pattern + r"(?=[/?#&]|$)", address):
             return {"name": match[1], "ats": ats, "slug": match[1]} | ({"host": host} if host else {})
     return None
 

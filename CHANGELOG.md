@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `find_company` reads the company from an embedded Greenhouse board address instead of answering "embed".
 - "Member of Technical Staff" is no longer treated as a senior title.
 - A job open in Germany or abroad, such as "Munich or London", is kept in a Germany search.
 - A search for a city now finds ads that spell it the other way, such as "München" for "Munich".
