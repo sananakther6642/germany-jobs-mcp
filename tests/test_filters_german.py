@@ -149,6 +149,11 @@ def test_good_german_ads_come_after_all_others_when_switched_on(monkeypatch, sor
         # the word "level" between the grade and the language
         "Fluent in English and at least C1-level German. This requirement is mandatory.",
         "B2 level German",
+        "Very good command of the German language",
+        "You communicate confidently in German.",
+        "Business-level German and English",
+        "German at least B2",
+        "C1 in German",
     ],
 )
 def test_required(text):
@@ -167,6 +172,10 @@ def test_required(text):
         "Von Vorteil: Deutschkenntnisse",
         "Fluent English. German is a plus.",
         "English required; German optional.",
+        # said not to be needed
+        "No German required.",
+        "You don't need to speak German.",
+        "Excellent German skills are not necessary.",
     ],
 )
 def test_not_required(text):

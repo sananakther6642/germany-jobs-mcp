@@ -25,8 +25,10 @@ _RED = re.compile(
     # --- DE_EXTRA: "gute/fließende Deutsch- und …" construction ---
     r"(?:gute|guten|gutes|fließende|sichere|exzellente|ausgezeichnete)[rsn]?\s+deutsch-\s*(?:und|sowie|&)|"
     # --- upstream GERMAN_BODY_RED (years sub-pattern removed) ---
-    r"(?:good|very good|excellent|strong|solid|fluent|business[- ]fluent|proficient|professional|conversational|advanced)\s+(?:written\s+and\s+spoken\s+|command\s+of\s+|knowledge\s+of\s+)?german|"
-    r"german\s*(?:language\s*)?(?:level|skills?|proficiency|fluency)?\s*(?:at\s+)?[:(\-]?\s*(?:b1|b2|c1|c2|fluent|native)\b|"
+    r"(?:good|very good|excellent|strong|solid|fluent|business[- ]fluent|business[- ]level|proficient|professional|conversational|advanced)\s+(?:written\s+and\s+spoken\s+|command\s+of\s+|knowledge\s+of\s+)?(?:the\s+)?german|"
+    r"german\s*(?:language\s*)?(?:level|skills?|proficiency|fluency)?\s*(?:at\s+(?:least\s+)?)?[:(\-]?\s*(?:b1|b2|c1|c2|fluent|native)\b|"
+    r"\b(?:b1|b2|c1|c2)\s+(?:level\s+)?in\s+german\b|"
+    r"\bcommunicat\w*\s+(?:confidently|fluently|comfortably|effortlessly|effectively)\s+in\s+german\b|"
     r"verhandlungssicher|flie(?:ß|ss)end(?:e|es|en)?\s+deutsch|deutsch\s*\(?\s*(?:flie(?:ß|ss)end|verhandlungssicher|muttersprach)|"
     r"(?:gute|gutes|guten|guter|sehr gute|sehr gutes|sehr guten|ausgezeichnete|exzellente|fundierte|sichere|gute bis sehr gute)\s+deutsch|"
     r"deutsch(?:kenntnisse)?\s*(?:auf\s*|mind\.?\s*|mindestens\s*)?(?:niveau\s*)?\(?\s*(?:b1|b2|c1|c2)\b|"
@@ -59,7 +61,7 @@ _RED = re.compile(
 )
 
 _OK = re.compile(
-    r"plus|nice to have|nice-to-have|advantage|bonus|beneficial|optional|not required|helpful|preferred|"
+    r"plus|nice to have|nice-to-have|advantage|bonus|beneficial|optional|not required|not necessary|not needed|helpful|preferred|"
     r"von vorteil|wünschenswert|wuenschenswert|vorteilhaft|gerne gesehen|ein plus|kein muss|keinesfalls|nicht erforderlich",
     re.I,
 )
@@ -78,6 +80,10 @@ _PREFIX_OK = re.compile(
     r"(?:von vorteil|wünschenswert|nice[- ]to[- ]have|ein plus|ein \"?plus\"?|plus|bonus|optional|gerne gesehen)\s*(?::|sind|ist|wären|wäre|wären)\s*$",
     re.I,
 )
+
+
+# "No German required", "You don't need to speak German"
+_NEGATED = re.compile(r"\b(?:no|without|(?:don['\u2019]t|do not|doesn['\u2019]t|does not) (?:need|have) to)\s+$", re.I)
 
 
 # a title like "Engineer - German Speaking"; "Non-German speaking" and "Dutch or German speaking" are not demands
@@ -118,7 +124,7 @@ def german_required(text: str | None) -> str | None:
             and (not req_hdrs or inline[-1].start() > req_hdrs[-1].start())
         ):
             in_opt = True
-        if in_opt or _OK.search(m.group(0) + after) or _PREFIX_OK.search(before[-35:]):
+        if in_opt or _OK.search(m.group(0) + after) or _PREFIX_OK.search(before[-35:]) or _NEGATED.search(before):
             continue
         return (before[-60:] + m.group(0) + after).strip()
     return None
