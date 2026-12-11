@@ -88,6 +88,7 @@ def test_is_senior_true(title):
         "Test Automation Engineer",
         "Police Officer",
         "Junior Compliance Officer",
+        "Member of Technical Staff",
     ],
 )
 def test_is_senior_false(title):
@@ -172,6 +173,24 @@ def test_in_germany_keeps_german_and_unknown(loc):
 )
 def test_in_germany_drops_foreign(loc):
     assert in_location(loc, "Germany") is False
+
+
+@pytest.mark.parametrize(
+    "loc,wanted",
+    [
+        ("München, Bayern", "Munich"),
+        ("Munich, Germany", "München"),
+        ("Köln", "Cologne"),
+        ("Nuremberg", "Nürnberg"),
+    ],
+)
+def test_in_city_in_either_spelling(loc, wanted):
+    assert in_location(loc, wanted) is True
+
+
+@pytest.mark.parametrize("loc", ["Munich or London", "London / Berlin", "Amsterdam; Hamburg"])
+def test_in_germany_keeps_a_job_open_in_germany_or_abroad(loc):
+    assert in_location(loc, "Germany") is True
 
 
 def test_in_city():
