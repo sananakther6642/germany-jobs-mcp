@@ -167,6 +167,10 @@ def test_required(text):
         "Von Vorteil: Deutschkenntnisse",
         "Fluent English. German is a plus.",
         "English required; German optional.",
+        # said not to be needed
+        "No German required.",
+        "You don't need to speak German.",
+        "Excellent German skills are not necessary.",
     ],
 )
 def test_not_required(text):

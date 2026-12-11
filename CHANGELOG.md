@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Ads that ask for "C1-level German" or "B2 level German" are now flagged as requiring German.
+- "No German required" and "you don't need to speak German" are no longer flagged as requiring German.
 
 ## 1.0.0 (2026-12-09)
 

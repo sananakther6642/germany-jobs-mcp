@@ -59,7 +59,7 @@ _RED = re.compile(
 )
 
 _OK = re.compile(
-    r"plus|nice to have|nice-to-have|advantage|bonus|beneficial|optional|not required|helpful|preferred|"
+    r"plus|nice to have|nice-to-have|advantage|bonus|beneficial|optional|not required|not necessary|not needed|helpful|preferred|"
     r"von vorteil|wünschenswert|wuenschenswert|vorteilhaft|gerne gesehen|ein plus|kein muss|keinesfalls|nicht erforderlich",
     re.I,
 )
@@ -78,6 +78,10 @@ _PREFIX_OK = re.compile(
     r"(?:von vorteil|wünschenswert|nice[- ]to[- ]have|ein plus|ein \"?plus\"?|plus|bonus|optional|gerne gesehen)\s*(?::|sind|ist|wären|wäre|wären)\s*$",
     re.I,
 )
+
+
+# "No German required", "You don't need to speak German"
+_NEGATED = re.compile(r"\b(?:no|without|(?:don['\u2019]t|do not|doesn['\u2019]t|does not) (?:need|have) to)\s+$", re.I)
 
 
 # a title like "Engineer - German Speaking"; "Non-German speaking" and "Dutch or German speaking" are not demands
@@ -118,7 +122,7 @@ def german_required(text: str | None) -> str | None:
             and (not req_hdrs or inline[-1].start() > req_hdrs[-1].start())
         ):
             in_opt = True
-        if in_opt or _OK.search(m.group(0) + after) or _PREFIX_OK.search(before[-35:]):
+        if in_opt or _OK.search(m.group(0) + after) or _PREFIX_OK.search(before[-35:]) or _NEGATED.search(before):
             continue
         return (before[-60:] + m.group(0) + after).strip()
     return None
