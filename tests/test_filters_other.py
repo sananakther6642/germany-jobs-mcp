@@ -43,6 +43,14 @@ def test_ad_language_empty():
         ("2 years experience", None),
         ("No experience required", None),
         ("", None),
+        # years that are not experience
+        ("We have been building software for over 25 years.", None),
+        ("Founded 12 years ago, we are still growing.", None),
+        ("The contract is limited to 3 years.", None),
+        ("You must be at least 18 years old.", None),
+        ("You are 18-30 years old.", None),
+        ("20 years of experience in the market.", None),
+        ("25 years on the market. You bring 3+ years of experience.", 3),
     ],
 )
 def test_years_asked(text, expected):
