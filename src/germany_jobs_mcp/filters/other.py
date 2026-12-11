@@ -52,6 +52,9 @@ _FOREIGN = re.compile(
 )
 
 
+_CHOICES = re.compile(r"\s+(?:or|oder)\s+|\s*[/;|]\s*")
+
+
 _GERMAN_PLACE = re.compile(
     r"(?<![\w-])(?:germany|deutschland|dach|berlin|hamburg|munich|münchen|muenchen|cologne|köln|koeln|frankfurt|stuttgart|"
     r"düsseldorf|dusseldorf|duesseldorf|leipzig|dortmund|essen|bremen|dresden|hannover|hanover|nuremberg|nürnberg|duisburg|"
@@ -78,7 +81,8 @@ def in_location(location: str, wanted: str, *, strict: bool = False) -> bool:
         if strict and (location or "").strip():
             # "DE" only counts in capitals and after a comma, as in "Berlin, DE"
             return bool(_GERMAN_PLACE.search(location) or re.search(r",\s*DE\b", location))
-        return not _FOREIGN.search(location or "")
+        # "Munich or London" is open in Germany; "Frankfurt am Main, Netherlands" is one place abroad
+        return any(not _FOREIGN.search(place) for place in _CHOICES.split(location or ""))
     return bool(re.search(rf"(?<!\w){re.escape(one_spelling(wanted))}(?!\w)", one_spelling(location or "")))
 
 

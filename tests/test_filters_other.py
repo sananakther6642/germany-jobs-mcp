@@ -187,6 +187,11 @@ def test_in_city_in_either_spelling(loc, wanted):
     assert in_location(loc, wanted) is True
 
 
+@pytest.mark.parametrize("loc", ["Munich or London", "London / Berlin", "Amsterdam; Hamburg"])
+def test_in_germany_keeps_a_job_open_in_germany_or_abroad(loc):
+    assert in_location(loc, "Germany") is True
+
+
 def test_in_city():
     assert in_location("Berlin, Germany", "berlin") is True
     assert in_location("Hamburg", "Berlin") is False
