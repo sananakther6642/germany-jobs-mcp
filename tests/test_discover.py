@@ -51,6 +51,8 @@ def site(has=("ashby",), error=404):
         ("https://acme.recruitee.com/o/x", ("recruitee", "acme", "")),
         ("https://acme.jobs.personio.de/job/5", ("personio", "acme", "")),
         ("acme.jobs.personio.com", ("personio", "acme", "com")),
+        ("https://boards.greenhouse.io/embed/job_board?for=acme", ("greenhouse", "acme", "")),
+        ("https://job-boards.greenhouse.io/embed/job_app?token=1&for=acme", ("greenhouse", "acme", "")),
     ],
 )
 def test_career_address_names_the_board(url, expected):
