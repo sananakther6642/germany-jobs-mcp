@@ -76,6 +76,10 @@ Add to `claude_desktop_config.json`:
 }
 ```
 
+No environment variable is needed. The `GERMAN_JOBS_...` ones below are all optional. Some directories generate an `env`
+block with values such as `your-german-jobs-profile-here`: delete every line you have not filled in yourself, because a
+made-up path is reported as a file that cannot be read.
+
 Then ask, for example: "Find entry-level English software jobs in Germany posted this week."
 
 ## Tools
@@ -122,8 +126,7 @@ language, `german_required` with the matched phrase, years asked, seniority, any
 state none). Unknown
 values are `null` or `"unknown"`, and such jobs are kept. englishjobs lists one ad once for every town nearby, so
 copies with the same title, company and date become one job, and `also_in` names the other towns. Its links are about
-2,000 characters each, so one answer holds about ten of its jobs. `failures` says how many were left out, and a search
-with `new_only` returns them next.
+2,000 characters each, so a search leaves `url` empty for these jobs and `get_job` gives the link.
 
 `new` is `false` for a job that an earlier search already returned. The history is a file of hashed job keys in the
 cache folder (`~/.cache/germany-jobs-mcp/seen.json`), kept for 90 days. Delete it to start over. `new_only` looks

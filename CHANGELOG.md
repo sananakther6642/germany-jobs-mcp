@@ -6,6 +6,20 @@
 - No job is dropped from a search for having a long link.
 - Requires anyio 4.14.2 or later and mcp 2.2 or later, which fix published security advisories.
 - ResearchGate is no longer searched: its job board returns "not found".
+- The registry entry states the default and the allowed values of the on/off settings, and an example path for the files.
+  The README says that every setting is optional.
+- A search for "Berlin, Germany" finds ads that only say "Berlin".
+- englishjobs finds a city by its German name too, such as "München".
+- An englishjobs ad dated a day ahead of your clock is no longer read as a year old and dropped.
+- "1.5 years", "in the next 5 years" and "limited for 3 years" are no longer read as years of experience asked.
+  "mindestens 5 Jahren" now is.
+- "Halbleiter" (semiconductor) in a title is no longer read as a leading role.
+- `entry_level` also drops titles such as "Werkstudentin", "Bachelorarbeit", "Masterthesis" and "Pflichtpraktikum".
+- "German is not mandatory", "not essential" and "not a must" are no longer flagged as requiring German.
+- `find_company` tells apart boards with the same name on two hosts (Personio .de and .com, Lever and Lever EU), adds
+  the company under the name you give, and accepts an address with capitals in the host.
+- `get_job` no longer guesses job board addresses for an englishjobs ad that names a job category instead of a company.
+- Searches running at the same time no longer lose each other's history of seen jobs.
 
 ## 1.0.1 (2026-12-11)
 

@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -55,6 +56,9 @@ def _leave_out_long_links(result: SearchResult) -> None:
             job.url = ""
 
 
+_writing = threading.Lock()  # searches run side by side
+
+
 def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> SearchResult:
     """Run a search, flag each job as new or not, and remember the ones returned.
 
@@ -62,6 +66,13 @@ def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> Se
     the limit.
     """
     result = run(MOST if new_only else limit)
+    with _writing:
+        _flag_and_remember(result, limit, new_only)
+    _leave_out_long_links(result)
+    return result
+
+
+def _flag_and_remember(result: SearchResult, limit: int, new_only: bool) -> None:
     history = _load()
     for job in result.jobs:
         job.new = not any(key in history for key in _keys(job))
@@ -74,5 +85,3 @@ def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> Se
     today = dt.date.today().isoformat()
     history.update({key: today for job in result.jobs for key in _keys(job)})
     _save(history)
-    _leave_out_long_links(result)
-    return result

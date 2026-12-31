@@ -7,6 +7,7 @@ request per system, and the answer is kept for 30 days.
 import json
 import os
 import re
+import threading
 import time
 import tomllib
 from pathlib import Path
@@ -31,7 +32,7 @@ _ADDRESSES = (
     (r"jobs\.ashbyhq\.com/([\w.-]+)", "ashby", ""),
     (r"jobs\.lever\.co/([\w.-]+)", "lever", ""),
     (r"jobs\.eu\.lever\.co/([\w.-]+)", "lever", "eu"),
-    (r"([a-zA-Z0-9-]+)\.recruitee\.com", "recruitee", ""),
+    (r"(?!www\.)([a-zA-Z0-9-]+)\.recruitee\.com", "recruitee", ""),
     (r"([a-zA-Z0-9-]+)\.jobs\.personio\.de", "personio", ""),
     (r"([a-zA-Z0-9-]+)\.jobs\.personio\.com", "personio", "com"),
 )
@@ -39,7 +40,8 @@ _ADDRESSES = (
 
 def from_url(url: str) -> dict[str, str] | None:
     """The board named by a career page address, or None."""
-    address = re.sub(r"^https?://", "", url.strip())
+    host_name, slash, path = re.sub(r"^https?://", "", url.strip(), flags=re.I).partition("/")
+    address = host_name.lower() + slash + path
     for pattern, ats, host in _ADDRESSES:
         if match := re.match(pattern + r"(?=[/?#&]|$)", address):
             return {"name": match[1], "ats": ats, "slug": match[1]} | ({"host": host} if host else {})
@@ -64,14 +66,18 @@ def _load() -> dict[str, Any]:
         return {}
 
 
+_writing = threading.Lock()  # tool calls run side by side
+
+
 def _remember(key: str, answer: dict[str, Any]) -> None:
-    try:
-        _store().parent.mkdir(parents=True, exist_ok=True)
-        tmp = _store().with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(_load() | {key: answer | {"at": time.time()}}), encoding="utf-8")
-        tmp.replace(_store())
-    except OSError:
-        pass  # the cache is optional
+    with _writing:
+        try:
+            _store().parent.mkdir(parents=True, exist_ok=True)
+            tmp = _store().with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(_load() | {key: answer | {"at": time.time()}}), encoding="utf-8")
+            tmp.replace(_store())
+        except OSError:
+            pass  # the cache is optional
 
 
 def _probe(candidates: list[dict[str, str]], accept_empty: bool) -> tuple[dict[str, Any], bool]:
@@ -120,11 +126,16 @@ def find(name: str = "", career_url: str = "", add: bool = False) -> dict[str, A
         raise ValueError("give a company name or its career page address")
 
     for listed in boards.load_companies():
-        same_board = board and (listed["ats"], listed["slug"]) == (board["ats"], board["slug"])
+        same_board = board and all(listed.get(key, "") == board.get(key, "") for key in ("ats", "slug", "host"))
         if same_board or (not board and company_key(listed["name"]) == company_key(name)):
             return {"found": True, "listed": True, "company": listed}
 
-    key = f"{board['ats']}:{board['slug']}" if board else f"name:{company_key(name)}"
+    # the same slug on another host is another company's board
+    key = (
+        ":".join(filter(None, (board["ats"], board.get("host"), board["slug"])))
+        if board
+        else f"name:{company_key(name)}"
+    )
     answer = _load().get(key)
     if answer is None:
         slug = _slug(name)
@@ -136,7 +147,9 @@ def find(name: str = "", career_url: str = "", add: bool = False) -> dict[str, A
     if not answer["found"]:
         return answer
     answer["listed"] = False
-    if not board:
+    if board:  # the stored answer may hold the name from an earlier call
+        answer["company"] = answer["company"] | {"name": board["name"]}
+    else:
         answer["note"] = "A name can belong to another company: check a job link before you rely on this."
     if add:
         answer["added_to"] = _add(answer["company"])
