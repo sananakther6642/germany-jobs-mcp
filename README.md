@@ -2,6 +2,8 @@
 
 # germany-jobs-mcp
 
+[![Germany Jobs MCP server](https://mcprush.com/badge/germany-jobs-mcp/card.svg)](https://mcprush.com/to/germany-jobs-mcp?ref=badge)
+
 **Recent jobs in Germany. Searched in English. Run on your own machine.**
 
 [![PyPI](https://img.shields.io/pypi/v/germany-jobs-mcp)](https://pypi.org/project/germany-jobs-mcp/)
