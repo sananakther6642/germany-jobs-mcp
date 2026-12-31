@@ -11,6 +11,8 @@ import re
 from typing import Any
 from urllib.parse import quote
 
+from germany_jobs_mcp.dedupe import one_spelling
+from germany_jobs_mcp.filters.other import without_country
 from germany_jobs_mcp.http import HttpError, cache_age, fetch
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
 from germany_jobs_mcp.sources.common import MOST, alternatives, build_job, matches_query, rejected
@@ -33,16 +35,20 @@ _RESULT = re.compile(
 
 # some feeds put a job category ("IT & Internet Karriere") where the employer's name belongs
 _CATEGORY = re.compile(r"\bKarriere$")
+NO_COMPANY = "Unknown (listed as "
 
 
 def _day(text: str, today: dt.date) -> dt.date | None:
-    """The page gives no year: take the latest such day that is not in the future."""
+    """The page gives no year: take the latest such day that is not in the future.
+
+    Tomorrow is allowed, because west of Germany the site is a day ahead of the user's clock.
+    """
     for year in (today.year, today.year - 1):
         try:
             day = dt.datetime.strptime(f"{text} {year}", "%B %d %Y").date()
         except ValueError:
             continue
-        if day <= today:
+        if day <= today + dt.timedelta(days=1):
             return day
     return None
 
@@ -70,21 +76,21 @@ def _location_ids() -> dict[str, str]:
     section = text.partition("## Allowed Locations")[2].partition("## Allowed Languages")[0]
     ids: dict[str, str] = {}
     for slug, name in re.findall(r"^- `([^`]+)` # (.+)$", section, re.M):
-        ids.setdefault(name.strip().casefold(), slug)
-        ids[slug.casefold()] = slug
+        ids.setdefault(one_spelling(name.strip()), slug)
+        ids[one_spelling(slug)] = slug
     return ids
 
 
 def _path(query: str, location: str) -> str:
     """Search path for a query and place. Raises ValueError for a search the site cannot express."""
     query = query.strip().strip(".")
-    location = location.strip().casefold()
+    location = without_country(location).casefold()
     encoded = quote(query, safe="")
     if location in ("", "germany", "deutschland"):
         if not query:
             raise ValueError("englishjobs needs a query or a city")
         return f"/jobs/{encoded}"
-    slug = _location_ids().get(location)
+    slug = _location_ids().get(one_spelling(location))
     if not slug:
         raise ValueError(f"englishjobs does not know the location {location!r}")
     return f"/in/{quote(slug, safe='()')}" + (f"/{encoded}" if query else "")
@@ -95,7 +101,7 @@ def _build(row: dict[str, Any]) -> Job:
     key = row["link"].split("?")[0].rstrip("/").split("/")[-1]
     company = row["company"]
     if _CATEGORY.search(company):
-        company = f"Unknown (listed as {company})"
+        company = f"{NO_COMPANY}{company})"
     job = build_job(
         id=f"englishjobs:{company_slug}:{key}",
         title=row["title"],
@@ -113,7 +119,7 @@ def _build(row: dict[str, Any]) -> Job:
 
 def _identity(job: Job) -> tuple[str, str, dt.date | None, str]:
     """The site lists one ad once for every town nearby. Without a company name the town still tells ads apart."""
-    town = job.location if job.company.startswith("Unknown (") else ""
+    town = job.location if job.company.startswith(NO_COMPANY) else ""
     return (job.title.casefold(), job.company.casefold(), job.posted, town.casefold())
 
 

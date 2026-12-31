@@ -61,7 +61,9 @@ def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
     posted = dt.date.fromisoformat(row["posted"]) if row["posted"] else None
     data = {key: value for key, value in row.items() if key != "day"} | {"posted": posted}
     try:
-        answer = discover.find(row["company"])
+        # a job category in place of the employer's name has no board to look for
+        named = not row["company"].startswith(englishjobs.NO_COMPANY)
+        answer = discover.find(row["company"]) if named else {"found": False}
         for ad in boards.fetch_board(answer["company"]) if answer["found"] else []:
             towns = [row["location"], *row.get("also_in", [])]  # rows stored before 1.0.0b2 have no also_in
             if same_title(ad["title"], row["title"]) and any(same_city(ad["location"], town) for town in towns):

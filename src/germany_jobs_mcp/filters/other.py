@@ -14,19 +14,26 @@ _DE_WORDS = re.compile(
     re.I,
 )
 
-_YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2}))?\s*(?:years?|yrs?|jahre?)\b", re.I)
-_YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?)\b", re.I)
+# decimals are read down: "3.5 years" is 3, and "1.5 years" is not 5
+_YEARS = re.compile(
+    r"(?<!\d[.,])\b(\d{1,2})(?:[.,]\d)?\s*(?:\+|(?:-|–|to|bis)\s*(\d{1,2})(?:[.,]\d)?)?\s*(?:years?|yrs?|jahre?n?)\b",
+    re.I,
+)
+_YEARS_MIN = re.compile(r"\b(?:at\s+least|minimum|min\.?|mindestens)\s+([2-9]|1\d)\s*(?:years?|yrs?|jahre?n?)\b", re.I)
 
 # "for over 5 years" is a company's history only when the company is the subject: "we have been ... for over"
 _BEFORE_NOT_EXPERIENCE = re.compile(
     r"(?:\b(?:we(?:['\u2019]ve| have)(?: been)?|wir|(?:our|the) company has(?: been)?)\b[^.!?\n]{0,50}"
     r"\b(?:for (?:over|more than|nearly|almost)|since|seit(?: über| mehr als)?)|"
-    r"\b(?:founded|limited to|befristet (?:auf|für)))\s+$",
+    r"\b(?:founded|limited (?:to|for)|(?:period|duration|term) of|(?:next|last|past|coming)|befristet (?:auf|für)))\s+$",
     re.I,
 )
+# "Jahren" is also "seit 10 Jahren" and "vor 5 Jahren", so it counts only after one of these words
+_ASKS_JAHREN = re.compile(r"(?<!seit )\b(?:mit|mindestens|mind\.?|min\.?)\s+$", re.I)
 
 _SENIOR = re.compile(
-    r"\b(?:senior|\bsr\b|lead(?:er)?|\w*leiter(?:in)?|principal|(?<!technical )staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer|\w*professor(?:in)?)\b",
+    # "Halbleiter" is a semiconductor and "Begleiter" a companion
+    r"\b(?:senior|\bsr\b|lead(?:er)?|(?!\w*(?:halb|wellen|supra|beg)leiter)\w*leiter(?:in)?|principal|(?<!technical )staff|head\s+of|architect|expert|manager|director|vice\s+president|vp|chief\s+(?:[\w&-]+\s+){0,3}officer|\w*professor(?:in)?)\b",
     re.I,
 )
 
@@ -34,7 +41,9 @@ _SENIOR = re.compile(
 _HIGHER_LEVEL = re.compile(r"\b(?:engineer|developer|scientist|analyst|consultant)\s+(?:ii|iii|iv)\b", re.I)
 
 _INTERN = re.compile(
-    r"\b(?:intern(?:ship)?|working[\s-]student|student(?:ische\w*|\s+(?:helper|assistant|job|worker))|werkstudent|thesis|abschlussarbeit|masterarbeit|praktik\w*|ausbildung|duales\s+studium)\b",
+    r"\b(?:intern(?:ship)?s?|working[\s-]students?|student(?:ische\w*|\s+(?:helper|assistant|job|worker))|"
+    r"werkstud(?:ent|ier)\w*|(?:bachelor|master)?thesis|(?:abschluss|bachelor|master|diplom)arbeit|"
+    r"(?:pflicht)?praktik\w*|ausbildung|duales\s+studium)\b",
     re.I,
 )
 
@@ -72,12 +81,17 @@ _GERMAN_PLACE = re.compile(
 )
 
 
+def without_country(wanted: str) -> str:
+    """ "Berlin, Germany" is asked for as Berlin, which is all many ads say."""
+    return re.sub(r"\s*,\s*(?:germany|deutschland|de)$", "", (wanted or "").strip(), flags=re.I)
+
+
 def in_location(location: str, wanted: str, *, strict: bool = False) -> bool:
     """For "Germany", drop places abroad; otherwise match the wanted place as a word.
 
     strict is for international employers: a stated location must name a German place. Empty stays unknown.
     """
-    wanted = (wanted or "").strip()
+    wanted = without_country(wanted)
     if not wanted:
         return True
     if wanted.lower() in ("germany", "deutschland"):
@@ -127,13 +141,21 @@ def years_asked(text: str) -> int | None:
     return best
 
 
+def _asks_jahren(matched: str, before: str) -> bool:
+    # the "mindestens" may be in the match itself
+    word = re.match(r"\D*", matched)[0]
+    return bool(_ASKS_JAHREN.search(before + word))
+
+
 def _not_experience(text: str, match: re.Match, years: int) -> bool:
     """An age, a company's history or a contract length, not experience asked of the applicant."""
+    before = text[max(0, match.start() - 90) : match.start()]
     # ponytail: above 15 it is never an ask; a company claim of fewer years with no cue word still counts
     return (
         years > 15
         or bool(re.match(r"\s*(?:old|alt|of age|ago)\b", text[match.end() : match.end() + 12], re.I))
-        or bool(_BEFORE_NOT_EXPERIENCE.search(text[max(0, match.start() - 90) : match.start()]))
+        or bool(_BEFORE_NOT_EXPERIENCE.search(before))
+        or (match[0].lower().endswith("jahren") and not _asks_jahren(match[0], before))
     )
 
 

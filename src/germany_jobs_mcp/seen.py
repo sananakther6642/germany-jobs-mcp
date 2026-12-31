@@ -8,14 +8,14 @@ import datetime as dt
 import hashlib
 import json
 import os
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
+from germany_jobs_mcp.models import Job, SearchResult
 from germany_jobs_mcp.sources.common import MOST
 
 _KEEP_DAYS = 90  # longer than the 60 days a search can reach back
-_LINK_BUDGET = 20_000  # characters of englishjobs links in one answer; each is about 2,000
 
 
 def path() -> Path:
@@ -49,20 +49,14 @@ def _save(history: dict[str, str]) -> None:
 
 
 def _leave_out_long_links(result: SearchResult) -> None:
-    """Keep the answer small enough for the client to show. Jobs left out are not remembered, so they stay new."""
-    kept, characters = [], 0
+    """An englishjobs link is about 2,000 characters, so a search leaves it out and get_job gives it."""
     for job in result.jobs:
-        # a second link is not worth 2,000 characters: the job already has the company's own or a short one
         job.also_on = [{"source": o["source"]} if o["source"] == "englishjobs" else o for o in job.also_on]
         if job.source == "englishjobs":
-            characters += len(job.url)
-            if characters > _LINK_BUDGET:
-                continue
-        kept.append(job)
-    if left := len(result.jobs) - len(kept):
-        reason = f"{left} more jobs left out, their links are very long; search again with new_only=true"
-        result.failures.append(SourceFailure("englishjobs", reason))
-        result.jobs = kept
+            job.url = ""
+
+
+_writing = threading.Lock()  # searches run side by side
 
 
 def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> SearchResult:
@@ -72,6 +66,13 @@ def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> Se
     the limit.
     """
     result = run(MOST if new_only else limit)
+    with _writing:
+        _flag_and_remember(result, limit, new_only)
+    _leave_out_long_links(result)
+    return result
+
+
+def _flag_and_remember(result: SearchResult, limit: int, new_only: bool) -> None:
     history = _load()
     for job in result.jobs:
         job.new = not any(key in history for key in _keys(job))
@@ -81,8 +82,6 @@ def search(run: Callable[[int], SearchResult], limit: int, new_only: bool) -> Se
             result.dropped["seen"] = len(result.jobs) - len(unseen)
         result.jobs = unseen
     del result.jobs[limit:]
-    _leave_out_long_links(result)
     today = dt.date.today().isoformat()
     history.update({key: today for job in result.jobs for key in _keys(job)})
     _save(history)
-    return result

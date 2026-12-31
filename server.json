@@ -7,12 +7,12 @@
     "url": "https://github.com/sananakther6642/germany-jobs-mcp",
     "source": "github"
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "germany-jobs-mcp",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "transport": {
         "type": "stdio"
       },
@@ -21,34 +21,52 @@
           "name": "GERMAN_JOBS_TRACKER_DB",
           "description": "Optional path to a SQLite application tracker, opened read-only",
           "isRequired": false,
-          "format": "filepath"
+          "format": "filepath",
+          "placeholder": "/path/to/jobs.db"
         },
         {
           "name": "GERMAN_JOBS_COMPANIES",
           "description": "Optional TOML file with your own company list",
           "isRequired": false,
-          "format": "filepath"
+          "format": "filepath",
+          "placeholder": "/path/to/companies.toml"
         },
         {
           "name": "GERMAN_JOBS_PROFILE",
           "description": "Optional TOML file with your skills, for the fit score",
           "isRequired": false,
-          "format": "filepath"
+          "format": "filepath",
+          "placeholder": "/path/to/profile.toml"
         },
         {
           "name": "GERMAN_JOBS_SEMANTIC",
           "description": "Set to 1 to add a local text embedding to the fit score (needs the semantic extra)",
-          "isRequired": false
+          "isRequired": false,
+          "default": "0",
+          "choices": [
+            "0",
+            "1"
+          ]
         },
         {
           "name": "GERMAN_JOBS_GOOD_GERMAN",
           "description": "Set to 1 to also keep ads that ask only for good German",
-          "isRequired": false
+          "isRequired": false,
+          "default": "0",
+          "choices": [
+            "0",
+            "1"
+          ]
         },
         {
           "name": "GERMAN_JOBS_WARMUP",
           "description": "Set to 0 to stop the server reading company boards when it starts",
-          "isRequired": false
+          "isRequired": false,
+          "default": "1",
+          "choices": [
+            "0",
+            "1"
+          ]
         }
       ]
     }
