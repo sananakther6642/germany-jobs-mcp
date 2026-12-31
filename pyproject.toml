@@ -1,6 +1,6 @@
 [project]
 name = "germany-jobs-mcp"
-version = "1.0.1"
+version = "1.0.2"
 description = "MCP server for finding recent English-friendly, entry-level jobs in Germany."
 readme = "README.md"
 license = "MIT"
@@ -15,8 +15,8 @@ classifiers = [
     "Topic :: Internet",
 ]
 dependencies = [
-    "anyio>=4.11",  # from_thread.run with a token
-    "mcp>=2,<3",
+    "anyio>=4.14.2",  # from_thread.run with a token
+    "mcp>=2.2,<3",
     "pydantic>=2.12",
     "truststore>=0.10",
 ]

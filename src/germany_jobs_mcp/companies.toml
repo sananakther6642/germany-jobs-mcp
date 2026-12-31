@@ -608,11 +608,6 @@ ats = "recruitee"
 slug = "rebuy"
 
 [[company]]
-name = "ResearchGate"
-ats = "lever"
-slug = "researchgate"
-
-[[company]]
 name = "Reverion"
 ats = "personio"
 slug = "reverion"

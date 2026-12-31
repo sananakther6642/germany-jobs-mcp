@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 (2026-12-31)
+
+- `search_jobs` leaves out the url of englishjobs results, which is about 2,000 characters long. `get_job` gives it.
+- No job is dropped from a search for having a long link.
+- Requires anyio 4.14.2 or later and mcp 2.2 or later, which fix published security advisories.
+- ResearchGate is no longer searched: its job board returns "not found".
+
 ## 1.0.1 (2026-12-11)
 
 Bug fixes: fewer jobs are dropped or flagged by mistake.

@@ -86,7 +86,8 @@ def _add_resources_and_prompt(server: MCPServer) -> None:
         order = ' and sort="fit"' if os.environ.get(fit.ENV) else ""
         steps = [
             f'Call search_jobs with query="{roles}", location="{city}", new_only=true{order}.',
-            "List each job with its title, company, location, posting date and url.",
+            "List each job with its title, company, location, posting date and url. "
+            "Call get_job for the url where a result has none.",
             "Say what failures lists, because those sources were not checked.",
         ]
         if os.environ.get(tracker.ENV):
@@ -106,7 +107,8 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
     @server.tool(
         description="Search recent jobs in Germany across company career boards, Arbeitnow and englishjobs.de, "
         "with duplicates removed (also_on names the other places, with a link except for englishjobs). "
-        "Show each result's url. "
+        "Show each result's url. englishjobs results have an empty url (the links are very long): "
+        "call get_job for the ones the user wants to open. "
         "sources limits the search; leave it empty to search everything. "
         "Several query words must all be in the title or stand together in the text, so keep queries short. "
         'With a query, title matches come first, then newest; separate several roles with OR. sort="newest" ignores '
@@ -166,8 +168,8 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
             raise
 
     @server.tool(
-        description="One job by the id from search_jobs. For an englishjobs ad the full text comes from the company's "
-        "own job board when it has one (full_text_from). " + _UNTRUSTED
+        description="One job by the id from search_jobs, with its url. For an englishjobs ad the full text "
+        "comes from the company's own job board when it has one (full_text_from). " + _UNTRUSTED
     )
     @_explained
     def get_job(job_id: str) -> dict[str, Any]:

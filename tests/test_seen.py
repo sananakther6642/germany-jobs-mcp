@@ -71,19 +71,11 @@ def long_link(number):
     return ad
 
 
-def test_only_so_many_long_links_go_in_one_answer():
+def test_englishjobs_links_are_left_out_and_no_job_is_dropped():
     ads = [long_link(n) for n in range(15)] + [job(99, "Other")]
     result = run(ads)
-    assert [j.title for j in result.jobs] == [f"Tester {n}" for n in range(10)] + ["Other"]
-    assert result.failures[0].source == "englishjobs"
-    assert result.failures[0].reason.startswith("5 more jobs left out")
-    # the ones left out were not remembered, so they come next
-    assert [j.title for j in run(ads, new_only=True).jobs] == [f"Tester {n}" for n in range(10, 15)]
-
-
-def test_a_short_answer_leaves_nothing_out():
-    result = run([long_link(n) for n in range(10)])
-    assert (len(result.jobs), result.failures) == (10, [])
+    assert (len(result.jobs), result.failures) == (16, [])
+    assert [j.url for j in result.jobs] == [""] * 15 + ["https://example.org"]
 
 
 def test_a_long_link_listed_as_a_second_link_is_not_sent():
