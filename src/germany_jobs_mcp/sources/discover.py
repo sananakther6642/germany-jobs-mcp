@@ -18,7 +18,7 @@ from germany_jobs_mcp.sources import boards
 
 _KEEP = 30 * 86400
 # the order in which a name is tried, most common system first
-_BY_NAME = ("personio", "greenhouse", "ashby", "lever", "recruitee")
+_BY_NAME = ("personio", "greenhouse", "ashby", "lever", "recruitee", "teamtailor")
 # career page address -> system, host key
 _ADDRESSES = (
     # an embedded board names the company in "for=", not in the path
@@ -34,6 +34,7 @@ _ADDRESSES = (
     (r"(?!www\.)([a-zA-Z0-9-]+)\.recruitee\.com", "recruitee", ""),
     (r"([a-zA-Z0-9-]+)\.jobs\.personio\.de", "personio", ""),
     (r"([a-zA-Z0-9-]+)\.jobs\.personio\.com", "personio", "com"),
+    (r"(?!www\.|app\.)([a-zA-Z0-9-]+)\.teamtailor\.com", "teamtailor", ""),
 )
 
 
@@ -114,7 +115,7 @@ def find(name: str = "", career_url: str = "", add: bool = False) -> dict[str, A
         board["name"] = name or board["name"]
     elif not name:
         if career_url:
-            return {"found": False, "note": "That address is not on one of the five supported job board systems."}
+            return {"found": False, "note": "That address is not on one of the six supported job board systems."}
         raise ValueError("give a company name or its career page address")
 
     for listed in boards.load_companies():

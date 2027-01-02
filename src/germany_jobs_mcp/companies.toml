@@ -302,6 +302,11 @@ ats = "personio"
 slug = "doctorly"
 
 [[company]]
+name = "Doktor.De"
+ats = "teamtailor"
+slug = "doktorde"
+
+[[company]]
 name = "driveblocks"
 ats = "personio"
 slug = "driveblocks"
@@ -332,6 +337,11 @@ ats = "ashby"
 slug = "elevenlabs"
 
 [[company]]
+name = "elunic"
+ats = "teamtailor"
+slug = "elunic"
+
+[[company]]
 name = "emnify"
 ats = "greenhouse"
 slug = "emnify"
@@ -360,6 +370,11 @@ slug = "evernest"
 name = "Everphone"
 ats = "personio"
 slug = "everphone"
+
+[[company]]
+name = "Exasol"
+ats = "teamtailor"
+slug = "exasol"
 
 [[company]]
 name = "FINN"
@@ -467,6 +482,11 @@ ats = "recruitee"
 slug = "hrworks"
 
 [[company]]
+name = "Huawei Research Center Germany"
+ats = "teamtailor"
+slug = "huaweiresearchcentergermanyaustria"
+
+[[company]]
 name = "Hypersonica"
 ats = "lever"
 slug = "hypersonica-prod"
@@ -516,6 +536,11 @@ slug = "invensity-group"
 name = "IONOS"
 ats = "greenhouse"
 slug = "ionos"
+
+[[company]]
+name = "IQM"
+ats = "teamtailor"
+slug = "iqm"
 
 [[company]]
 name = "Isar Aerospace SE"
@@ -986,6 +1011,11 @@ slug = "taktile"
 name = "Tanso"
 ats = "personio"
 slug = "tanso"
+
+[[company]]
+name = "TeamViewer"
+ats = "teamtailor"
+slug = "teamviewer"
 
 [[company]]
 name = "Technica Engineering"

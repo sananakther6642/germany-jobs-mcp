@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 (2027-01-02)
+
+- Teamtailor career sites can be searched, and `find_company` recognises them.
+- 6 more company boards, 233 in all.
+
 ## 2.0.0 (2027-01-02)
 
 - Breaking: removed the fit score, `sort="fit"` and the `semantic` extra. In the author's test of 50 ads the score ranked no

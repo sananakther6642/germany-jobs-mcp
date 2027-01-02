@@ -20,7 +20,7 @@
 
 ---
 
-An MCP server that lets an assistant search recent jobs in Germany on 227 company career boards, Arbeitnow and
+An MCP server that lets an assistant search recent jobs in Germany on 233 company career boards, Arbeitnow and
 englishjobs.de, filtered for English-friendly and entry-level roles.
 
 Searching job sites by hand, or with one-off scripts, gives uneven results. This server returns the same
@@ -167,12 +167,12 @@ Ask for `find_company` with a career page address or a name, and add the result.
 
 [[company]]
 name = "Example GmbH"
-ats = "personio"   # greenhouse, ashby, lever, recruitee or personio
+ats = "personio"   # greenhouse, ashby, lever, recruitee, personio or teamtailor
 slug = "example"   # the company's part of its job board address
 # host = "com"     # personio on .com, or "eu" for lever in the EU
 ```
 
-Only these five job board systems can be named, so the file cannot send requests to other sites. If the file
+Only these six job board systems can be named, so the file cannot send requests to other sites. If the file
 cannot be read, `failures` says so and the built-in list is searched.
 
 ## Tracker (optional)
@@ -204,7 +204,7 @@ next to this one. It is not part of this project and I have not reviewed it.
   7 days. `failures` says when this happens.
 - **englishjobs shows only snippets.** `german_required` and `years_asked` stay `null` unless the snippet shows
   them. It needs a query or a city. `get_job` finds the full ad only when the company's own board is on one of
-  the five systems; in a test of 20 Berlin engineering ads that was 1.
+  these systems; in a test of 20 Berlin engineering ads that was 1.
 - **Company boards cover only the [listed companies](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/src/germany_jobs_mcp/companies.toml).** For employers that do
   not use Personio, a job in a small town with no country name can be missed.
 - **Elsewhere the location filter drops only places it knows are abroad**, so an unlisted foreign town can pass.
@@ -280,6 +280,7 @@ for anything commercial.
 | [englishjobs.de](https://englishjobs.de) | markdown view described in its `llms.txt` | Result links are paths its `robots.txt` blocks. They are given to you to open and are never fetched. Its [terms](https://englishjobs.de/terms) say nothing about automated access. |
 | Greenhouse, Ashby, Lever, Recruitee | public job posting endpoints of each company | Their full legal terms were not reviewed. Lever's [API notes](https://github.com/lever/postings-api) say published jobs may be scraped by third parties. Ashby documents its endpoint for the employer's own careers page. |
 | Personio | public XML feed that an employer switches on | Documented for the employer's own website; third-party use is not explicitly granted. |
+| Teamtailor | public RSS feed of each career site | Its [RSS guide](https://support.teamtailor.com/en/articles/11171756-rss-feed-how-to-guide) says the data is publicly available, and `robots.txt` does not block the feed. The full legal terms were not reviewed. Checked on 2027-01-02. |
 
 The server sends an identifying User-Agent, pauses between requests to one host, caches results, and refuses any host
 that is not listed. It never logs in, applies or sends messages. It writes its cache and search history, and your

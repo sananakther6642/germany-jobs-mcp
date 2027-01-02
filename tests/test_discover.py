@@ -51,6 +51,7 @@ def site(has=("ashby",), error=404):
         ("https://acme.recruitee.com/o/x", ("recruitee", "acme", "")),
         ("https://acme.jobs.personio.de/job/5", ("personio", "acme", "")),
         ("acme.jobs.personio.com", ("personio", "acme", "com")),
+        ("https://acme.teamtailor.com/jobs/1-x", ("teamtailor", "acme", "")),
         ("https://boards.greenhouse.io/embed/job_board?for=acme", ("greenhouse", "acme", "")),
         ("https://job-boards.greenhouse.io/embed/job_app?token=1&for=acme", ("greenhouse", "acme", "")),
     ],
@@ -60,18 +61,20 @@ def test_career_address_names_the_board(url, expected):
     assert (board["ats"], board["slug"], board.get("host", "")) == expected
 
 
-@pytest.mark.parametrize("url", ["https://acme.com/careers", "https://evil.com/jobs.lever.co/acme", ""])
+@pytest.mark.parametrize(
+    "url", ["https://app.teamtailor.com/x", "https://acme.com/careers", "https://evil.com/jobs.lever.co/acme", ""]
+)
 def test_other_addresses_are_not_a_board(url):
     assert discover.from_url(url) is None
 
 
-def test_a_name_costs_at_most_five_requests_and_the_answer_is_kept():
+def test_a_name_costs_at_most_one_request_per_system_and_the_answer_is_kept():
     fetch, asked = site(has=())
     with patch.object(boards, "fetch", fetch):
         assert discover.find("Nobody Knows GmbH")["found"] is False
-        assert len(asked) == 5
+        assert len(asked) == 6
         assert discover.find("Nobody Knows GmbH")["found"] is False
-    assert len(asked) == 5
+    assert len(asked) == 6
 
 
 def test_a_name_finds_the_board():
@@ -94,7 +97,7 @@ def test_a_network_error_is_not_remembered_as_not_found():
     with patch.object(boards, "fetch", fetch):
         answer = discover.find("Nordwind")
         discover.find("Nordwind")
-    assert len(asked) == 10
+    assert len(asked) == 12
     assert "could not be checked" in answer["note"]
 
 
@@ -105,7 +108,7 @@ def test_an_old_answer_is_asked_again(monkeypatch):
         later = time.time() + 31 * 86400
         monkeypatch.setattr(discover.time, "time", lambda: later)
         discover.find("Nordwind")
-    assert len(asked) == 10
+    assert len(asked) == 12
 
 
 def test_add_appends_to_the_users_list_and_the_search_includes_it():
@@ -144,4 +147,4 @@ def test_a_busy_site_is_not_asked_twice():
 
     with patch.object(http._opener, "open", open_):
         assert discover.find("Nobody Knows GmbH")["found"] is False
-    assert len(asked) == 5
+    assert len(asked) == 6

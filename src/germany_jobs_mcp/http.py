@@ -38,6 +38,7 @@ _ALLOWED_SUFFIXES: tuple[str, ...] = (
     ".recruitee.com",
     ".jobs.personio.de",
     ".jobs.personio.com",
+    ".teamtailor.com",
 )
 
 # Paths that must never be fetched (enforced per host)

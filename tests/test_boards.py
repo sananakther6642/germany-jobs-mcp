@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import re
 import threading
+from email.utils import format_datetime
 from unittest.mock import patch
 
 import pytest
@@ -78,6 +79,13 @@ PAYLOADS = {
 <workzag-jobs><position><id>9</id><office>Köln</office><name>Developer</name>
 <jobDescriptions><jobDescription><name>Tasks</name><value><![CDATA[{DESC}]]></value></jobDescription></jobDescriptions>
 <createdAt>{TODAY}T10:00:00+00:00</createdAt></position></workzag-jobs>""",
+    "teamtailor": f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><title>Acme</title>
+<item><title>Developer</title><description>&lt;p&gt;Build things.&lt;/p&gt;</description>
+<pubDate>{format_datetime(dt.datetime.combine(dt.date.today(), dt.time(12), dt.UTC))}</pubDate>
+<link>https://example.org/tt/1</link><guid>g-1</guid>
+<tt:locations><tt:location><tt:city>Somewhere</tt:city><tt:country>Germany</tt:country></tt:location></tt:locations>
+</item></channel></rss>""",
 }
 
 
@@ -113,7 +121,7 @@ def test_german_requirement_found_in_escaped_and_listed_text():
     with patch.object(boards, "fetch", fake_fetch):
         result = boards.search(english_only=True, entry_level=False, companies=COMPANIES)
     assert result.dropped["english_only"] == 2  # greenhouse and lever
-    assert result.fetched_count == 5
+    assert result.fetched_count == 6
 
 
 def test_foreign_and_old_jobs_are_dropped():
@@ -146,8 +154,26 @@ def test_time_budget_lists_unchecked_companies():
     with patch.object(boards, "fetch", fake_fetch):
         result = boards.search(companies=COMPANIES, budget=-1)
     assert result.jobs == []
-    assert len(result.failures) == 5
+    assert len(result.failures) == 6
     assert all("not checked" in f.reason for f in result.failures)
+
+
+def test_teamtailor_places_and_missing_parts():
+    feed = """<rss xmlns:tt="https://teamtailor.com/locations"><channel>
+<item><title>A</title><guid>a</guid><link>https://example.org/a</link><tt:locations>
+<tt:location><tt:city>München</tt:city><tt:country>Germany</tt:country></tt:location>
+<tt:location><tt:name>Office North</tt:name></tt:location></tt:locations></item>
+<item><title>B</title><guid>b</guid><link>https://example.org/b</link><pubDate>soon</pubDate></item>
+</channel></rss>"""
+    first, second = boards._teamtailor(feed, "acme")
+    assert first["location"] == "München; Germany; Office North"
+    assert (second["location"], second["posted"], second["description"]) == ("", None, "")
+
+
+@pytest.mark.parametrize("bad", ['<!DOCTYPE x [<!ENTITY a "b">]><rss/>', "<html></html>", "<rss"])
+def test_teamtailor_refuses_what_is_not_a_feed(bad):
+    with patch.object(boards, "fetch", lambda url, **kw: bad), pytest.raises(HttpError):
+        boards.fetch_board(company("teamtailor"))
 
 
 def test_get_job():
@@ -194,7 +220,7 @@ def test_progress_is_reported_once_per_company():
     seen = []
     with patch.object(boards, "fetch", fake_fetch):
         boards.search(companies=COMPANIES, on_progress=lambda *step: seen.append(step))
-    assert [(done, total) for done, total, _ in seen] == [(n, 5) for n in range(1, 6)]
+    assert [(done, total) for done, total, _ in seen] == [(n, 6) for n in range(1, 7)]
     assert sorted(name for *_, name in seen) == sorted(c["name"] for c in COMPANIES)
 
 
