@@ -5,7 +5,6 @@ request per system, and the answer is kept for 30 days.
 """
 
 import json
-import os
 import re
 import threading
 import time
@@ -14,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from germany_jobs_mcp.dedupe import company_key
-from germany_jobs_mcp.http import HttpError
+from germany_jobs_mcp.http import HttpError, cache_dir, write_file
 from germany_jobs_mcp.sources import boards
 
 _KEEP = 30 * 86400
@@ -54,8 +53,7 @@ def _slug(name: str) -> str:
 
 
 def _store() -> Path:
-    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    return root / "germany-jobs-mcp" / "discovered.json"
+    return cache_dir() / "discovered.json"
 
 
 def _load() -> dict[str, Any]:
@@ -71,13 +69,7 @@ _writing = threading.Lock()  # tool calls run side by side
 
 def _remember(key: str, answer: dict[str, Any]) -> None:
     with _writing:
-        try:
-            _store().parent.mkdir(parents=True, exist_ok=True)
-            tmp = _store().with_suffix(f".{os.getpid()}.tmp")
-            tmp.write_text(json.dumps(_load() | {key: answer | {"at": time.time()}}), encoding="utf-8")
-            tmp.replace(_store())
-        except OSError:
-            pass  # the cache is optional
+        write_file(_store(), json.dumps(_load() | {key: answer | {"at": time.time()}}))
 
 
 def _probe(candidates: list[dict[str, str]], accept_empty: bool) -> tuple[dict[str, Any], bool]:

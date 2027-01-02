@@ -93,9 +93,23 @@ _tls = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 _opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=_tls), _SafeRedirect)
 
 
+def cache_dir() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "germany-jobs-mcp"
+
+
+def write_file(path: Path, text: str) -> None:
+    """Write a cache file in one step. Does nothing if it cannot: everything cached is optional."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
+
+
 def _cache_file(url: str) -> Path:
-    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "germany-jobs-mcp"
-    return root / hashlib.sha256(url.encode()).hexdigest()
+    return cache_dir() / hashlib.sha256(url.encode()).hexdigest()
 
 
 def cache_age(url: str) -> int | None:
@@ -104,17 +118,6 @@ def cache_age(url: str) -> int | None:
         return max(0, int(time.time() - _cache_file(url).stat().st_mtime))
     except OSError:
         return None
-
-
-def _write_cache(url: str, text: str) -> None:
-    path = _cache_file(url)
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(path)
-    except OSError:
-        pass  # the cache is optional
 
 
 def fetch(
@@ -163,7 +166,7 @@ def _cached_or_requested(
                     raise HttpError(f"response too large (>{max_bytes} bytes): {url}")
                 text = data.decode("utf-8", errors="replace")
             if ttl:
-                _write_cache(url, text)
+                write_file(_cache_file(url), text)
             return text
         except HttpError:
             raise

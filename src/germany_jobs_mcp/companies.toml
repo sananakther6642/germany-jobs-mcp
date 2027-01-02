@@ -1,5 +1,5 @@
 # Company career boards searched by the boards server.
-# Found with scripts/check_companies.py on 2026-11-29 and 2026-12-08, then reviewed by hand.
+# Found with scripts/check_companies.py on 2026-11-29, 2026-12-08 and 2027-01-02, then reviewed by hand.
 
 [[company]]
 name = "1KOMMA5°"
@@ -17,9 +17,19 @@ ats = "personio"
 slug = "ada"
 
 [[company]]
+name = "adjoe"
+ats = "ashby"
+slug = "adjoe"
+
+[[company]]
 name = "Agicap"
 ats = "lever"
 slug = "agicap"
+
+[[company]]
+name = "Agile Robots"
+ats = "greenhouse"
+slug = "agilerobotsse"
 
 [[company]]
 name = "Aleph Alpha"
@@ -27,9 +37,24 @@ ats = "ashby"
 slug = "alephalpha"
 
 [[company]]
+name = "Almedia"
+ats = "ashby"
+slug = "almedia"
+
+[[company]]
+name = "Alpine Eagle"
+ats = "greenhouse"
+slug = "alpineeagle"
+
+[[company]]
 name = "AMBOSS"
 ats = "ashby"
 slug = "amboss"
+
+[[company]]
+name = "AnyDesk"
+ats = "greenhouse"
+slug = "anydesk"
 
 [[company]]
 name = "Apex.AI"
@@ -52,9 +77,29 @@ ats = "personio"
 slug = "arculus"
 
 [[company]]
+name = "Arqus"
+ats = "ashby"
+slug = "arqus.space"
+
+[[company]]
+name = "ARX Robotics"
+ats = "greenhouse"
+slug = "arxroboticsgmbh"
+
+[[company]]
+name = "Augustus"
+ats = "ashby"
+slug = "augustus"
+
+[[company]]
 name = "AURORA"
 ats = "personio"
 slug = "aurora"
+
+[[company]]
+name = "Auterion"
+ats = "greenhouse"
+slug = "auterion"
 
 [[company]]
 name = "Autonomous Teaming"
@@ -65,6 +110,11 @@ slug = "autonomous-teaming"
 name = "AutoScout24"
 ats = "greenhouse"
 slug = "autoscout24"
+
+[[company]]
+name = "Avelios Medical"
+ats = "ashby"
+slug = "avelios-medical"
 
 [[company]]
 name = "Avi Medical"
@@ -87,9 +137,24 @@ ats = "greenhouse"
 slug = "bitpanda"
 
 [[company]]
+name = "Black Forest Labs"
+ats = "ashby"
+slug = "black-forest-labs"
+
+[[company]]
+name = "Black Semiconductor"
+ats = "ashby"
+slug = "blacksemiconductor"
+
+[[company]]
 name = "Blickfeld"
 ats = "personio"
 slug = "blickfeld"
+
+[[company]]
+name = "Bliq"
+ats = "personio"
+slug = "bliq"
 
 [[company]]
 name = "Camunda"
@@ -117,9 +182,19 @@ ats = "greenhouse"
 slug = "celonis"
 
 [[company]]
+name = "Circus"
+ats = "personio"
+slug = "circus"
+
+[[company]]
 name = "CLARK"
 ats = "personio"
 slug = "clark"
+
+[[company]]
+name = "ClickHouse"
+ats = "ashby"
+slug = "clickhouse"
 
 [[company]]
 name = "Climedo"
@@ -132,9 +207,24 @@ ats = "personio"
 slug = "codecentric"
 
 [[company]]
+name = "Codesphere"
+ats = "ashby"
+slug = "codesphere"
+
+[[company]]
+name = "Cohere"
+ats = "ashby"
+slug = "cohere"
+
+[[company]]
 name = "commercetools"
 ats = "greenhouse"
 slug = "commercetools"
+
+[[company]]
+name = "comstruct"
+ats = "ashby"
+slug = "comstruct"
 
 [[company]]
 name = "Consileon"
@@ -162,9 +252,19 @@ ats = "ashby"
 slug = "cosuno"
 
 [[company]]
+name = "CuspAI"
+ats = "ashby"
+slug = "cuspai"
+
+[[company]]
 name = "Databricks"
 ats = "greenhouse"
 slug = "databricks"
+
+[[company]]
+name = "Dataciders"
+ats = "personio"
+slug = "dataciders"
 
 [[company]]
 name = "Datadog"
@@ -187,6 +287,11 @@ ats = "personio"
 slug = "device-insight"
 
 [[company]]
+name = "dida"
+ats = "personio"
+slug = "dida"
+
+[[company]]
 name = "Doctolib"
 ats = "ashby"
 slug = "doctolib"
@@ -202,6 +307,11 @@ ats = "personio"
 slug = "driveblocks"
 
 [[company]]
+name = "eGroup"
+ats = "recruitee"
+slug = "egroup"
+
+[[company]]
 name = "EGYM"
 ats = "ashby"
 slug = "egym"
@@ -215,6 +325,11 @@ slug = "elastic"
 name = "eleQtron GmbH"
 ats = "recruitee"
 slug = "eleqtron"
+
+[[company]]
+name = "ElevenLabs"
+ats = "ashby"
+slug = "elevenlabs"
 
 [[company]]
 name = "emnify"
@@ -247,6 +362,11 @@ ats = "personio"
 slug = "everphone"
 
 [[company]]
+name = "FINN"
+ats = "lever"
+slug = "finn"
+
+[[company]]
 name = "Flix"
 ats = "greenhouse"
 slug = "flix"
@@ -255,6 +375,16 @@ slug = "flix"
 name = "Floy"
 ats = "personio"
 slug = "floy"
+
+[[company]]
+name = "Focused Energy"
+ats = "ashby"
+slug = "focused"
+
+[[company]]
+name = "Formlabs"
+ats = "greenhouse"
+slug = "formlabs"
 
 [[company]]
 name = "Forto"
@@ -275,6 +405,11 @@ slug = "gitlab"
 name = "GoStudent"
 ats = "greenhouse"
 slug = "gostudent"
+
+[[company]]
+name = "Grafana Labs"
+ats = "greenhouse"
+slug = "grafanalabs"
 
 [[company]]
 name = "gridX"
@@ -317,6 +452,11 @@ ats = "ashby"
 slug = "holidu"
 
 [[company]]
+name = "HOLOPLOT"
+ats = "personio"
+slug = "holoplot"
+
+[[company]]
 name = "Homeday"
 ats = "personio"
 slug = "homeday"
@@ -327,6 +467,11 @@ ats = "recruitee"
 slug = "hrworks"
 
 [[company]]
+name = "Hypersonica"
+ats = "lever"
+slug = "hypersonica-prod"
+
+[[company]]
 name = "idealworks"
 ats = "personio"
 slug = "idealworks"
@@ -335,6 +480,11 @@ slug = "idealworks"
 name = "IDnow"
 ats = "greenhouse"
 slug = "idnow"
+
+[[company]]
+name = "ImFusion"
+ats = "personio"
+slug = "imfusion"
 
 [[company]]
 name = "InnoGames"
@@ -351,6 +501,16 @@ slug = "inovex"
 name = "Instagrid"
 ats = "recruitee"
 slug = "instagrid"
+
+[[company]]
+name = "Intersnack IT"
+ats = "recruitee"
+slug = "intersnackitkg"
+
+[[company]]
+name = "INVENSITY"
+ats = "personio"
+slug = "invensity-group"
 
 [[company]]
 name = "IONOS"
@@ -383,6 +543,11 @@ ats = "personio"
 slug = "juna"
 
 [[company]]
+name = "KAYAK"
+ats = "ashby"
+slug = "kayak"
+
+[[company]]
 name = "KINEXON"
 ats = "greenhouse"
 slug = "kinexon"
@@ -396,6 +561,11 @@ slug = "kiutra"
 name = "Kiwigrid"
 ats = "personio"
 slug = "kiwigrid"
+
+[[company]]
+name = "Knowunity"
+ats = "ashby"
+slug = "knowunity"
 
 [[company]]
 name = "Kombo"
@@ -423,6 +593,16 @@ ats = "recruitee"
 slug = "limehome"
 
 [[company]]
+name = "Lio"
+ats = "ashby"
+slug = "lio"
+
+[[company]]
+name = "LiveEO"
+ats = "personio"
+slug = "liveeo-gmbh"
+
+[[company]]
 name = "Lumenaza"
 ats = "personio"
 slug = "lumenaza"
@@ -433,9 +613,19 @@ ats = "ashby"
 slug = "luminovo"
 
 [[company]]
+name = "Machine Learning Reply"
+ats = "recruitee"
+slug = "machinelearningreply"
+
+[[company]]
 name = "Magazino"
 ats = "personio"
 slug = "magazino"
+
+[[company]]
+name = "Manex AI"
+ats = "ashby"
+slug = "manex"
 
 [[company]]
 name = "Marvel Fusion"
@@ -468,6 +658,11 @@ ats = "ashby"
 slug = "mindpeak"
 
 [[company]]
+name = "Mistral AI"
+ats = "ashby"
+slug = "mistral.ai"
+
+[[company]]
 name = "MOIA"
 ats = "greenhouse"
 slug = "moia"
@@ -488,6 +683,11 @@ ats = "ashby"
 slug = "moss"
 
 [[company]]
+name = "Mynaric"
+ats = "personio"
+slug = "mynaric"
+
+[[company]]
 name = "N26"
 ats = "greenhouse"
 slug = "n26"
@@ -501,6 +701,11 @@ slug = "n8n"
 name = "NavVis"
 ats = "greenhouse"
 slug = "navvis"
+
+[[company]]
+name = "NetBird"
+ats = "ashby"
+slug = "netbird"
 
 [[company]]
 name = "Netlight"
@@ -563,9 +768,19 @@ ats = "personio"
 slug = "pflegix"
 
 [[company]]
+name = "Phlair"
+ats = "ashby"
+slug = "phlair"
+
+[[company]]
 name = "plancraft"
 ats = "ashby"
 slug = "plancraft"
+
+[[company]]
+name = "planqc"
+ats = "personio"
+slug = "planqc-gmbh"
 
 [[company]]
 name = "Pleo"
@@ -583,6 +798,16 @@ ats = "personio"
 slug = "predium"
 
 [[company]]
+name = "Prior Labs"
+ats = "ashby"
+slug = "prior-labs"
+
+[[company]]
+name = "Proxima Fusion"
+ats = "ashby"
+slug = "proxima-fusion"
+
+[[company]]
 name = "QAware"
 ats = "personio"
 slug = "qaware"
@@ -591,6 +816,11 @@ slug = "qaware"
 name = "Qonto"
 ats = "ashby"
 slug = "qonto"
+
+[[company]]
+name = "Qorelo"
+ats = "ashby"
+slug = "qorelo"
 
 [[company]]
 name = "QuantumDiamonds"
@@ -623,6 +853,11 @@ ats = "greenhouse"
 slug = "roboyo"
 
 [[company]]
+name = "SE3"
+ats = "ashby"
+slug = "se3"
+
+[[company]]
 name = "Secfix"
 ats = "ashby"
 slug = "secfix"
@@ -631,6 +866,11 @@ slug = "secfix"
 name = "SEMRON"
 ats = "personio"
 slug = "semron"
+
+[[company]]
+name = "sensmore"
+ats = "ashby"
+slug = "sensmore"
 
 [[company]]
 name = "Sensorberg"
@@ -643,9 +883,19 @@ ats = "ashby"
 slug = "sereact"
 
 [[company]]
+name = "sewts"
+ats = "personio"
+slug = "sewts"
+
+[[company]]
 name = "Sharpist GmbH"
 ats = "recruitee"
 slug = "sharpist"
+
+[[company]]
+name = "smartmicro"
+ats = "personio"
+slug = "smartmicro"
 
 [[company]]
 name = "SNOCKS"
@@ -673,6 +923,11 @@ ats = "greenhouse"
 slug = "solarisbank"
 
 [[company]]
+name = "Sonar"
+ats = "lever"
+slug = "sonarsource"
+
+[[company]]
 name = "Sonatus"
 ats = "greenhouse"
 slug = "sonatus"
@@ -683,9 +938,19 @@ ats = "ashby"
 slug = "sosafe"
 
 [[company]]
+name = "Spanflug"
+ats = "personio"
+slug = "spanflug"
+
+[[company]]
 name = "Staffbase"
 ats = "greenhouse"
 slug = "staffbase"
+
+[[company]]
+name = "STARK"
+ats = "greenhouse"
+slug = "skdse"
 
 [[company]]
 name = "Statista"
@@ -693,9 +958,24 @@ ats = "ashby"
 slug = "statista"
 
 [[company]]
+name = "statworx"
+ats = "personio"
+slug = "statworx"
+
+[[company]]
+name = "Stealth Rocketry Startup"
+ats = "ashby"
+slug = "stealthrocketrystartup"
+
+[[company]]
 name = "SumUp"
 ats = "greenhouse"
 slug = "sumup"
+
+[[company]]
+name = "Swissbit"
+ats = "personio"
+slug = "swissbit"
 
 [[company]]
 name = "Taktile"
@@ -708,6 +988,16 @@ ats = "personio"
 slug = "tanso"
 
 [[company]]
+name = "Technica Engineering"
+ats = "recruitee"
+slug = "technicaengineeringgmbh"
+
+[[company]]
+name = "telli"
+ats = "ashby"
+slug = "telli"
+
+[[company]]
 name = "Terra Quantum"
 ats = "greenhouse"
 slug = "terraquantum"
@@ -718,9 +1008,19 @@ ats = "personio"
 slug = "terralayr"
 
 [[company]]
+name = "The Exploration Company"
+ats = "ashby"
+slug = "the-exploration-company"
+
+[[company]]
 name = "thermondo"
 ats = "personio"
 slug = "thermondo"
+
+[[company]]
+name = "think-cell"
+ats = "greenhouse"
+slug = "think-cell"
 
 [[company]]
 name = "TNG Technology Consulting"
@@ -753,6 +1053,21 @@ ats = "personio"
 slug = "twaice"
 
 [[company]]
+name = "Ubica Robotics"
+ats = "personio"
+slug = "ubica-robotics"
+
+[[company]]
+name = "Ultra Tendency"
+ats = "greenhouse"
+slug = "ultratendency"
+
+[[company]]
+name = "Uncountable"
+ats = "ashby"
+slug = "uncountable"
+
+[[company]]
 name = "United Nations University"
 ats = "recruitee"
 slug = "unu"
@@ -763,9 +1078,29 @@ ats = "ashby"
 slug = "upvest"
 
 [[company]]
+name = "Vinted"
+ats = "greenhouse"
+slug = "vinteden"
+
+[[company]]
+name = "Vyoma"
+ats = "personio"
+slug = "vyoma-gmbh"
+
+[[company]]
+name = "VÆRIDION"
+ats = "ashby"
+slug = "vaeridion"
+
+[[company]]
 name = "Wandelbots"
 ats = "personio"
 slug = "wandelbots"
+
+[[company]]
+name = "Wayve"
+ats = "ashby"
+slug = "wayve"
 
 [[company]]
 name = "weclapp"
@@ -776,6 +1111,11 @@ slug = "weclapp"
 name = "Westwing"
 ats = "personio"
 slug = "westwing"
+
+[[company]]
+name = "Wingcopter"
+ats = "personio"
+slug = "wingcopter"
 
 [[company]]
 name = "Wirelane"

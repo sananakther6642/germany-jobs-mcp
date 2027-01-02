@@ -6,7 +6,6 @@ import os
 import re
 from typing import Literal
 
-from germany_jobs_mcp.filters import fit
 from germany_jobs_mcp.filters.german import german_required, good_german_is_enough, title_requires_german
 from germany_jobs_mcp.filters.other import (
     ad_language,
@@ -16,6 +15,7 @@ from germany_jobs_mcp.filters.other import (
     salary,
     years_asked,
 )
+from germany_jobs_mcp.filters.skills import compare
 from germany_jobs_mcp.models import Job
 
 
@@ -38,7 +38,7 @@ def build_job(
     description: str,
 ) -> Job:
     phrase = title_requires_german(title) or german_required(description)
-    job = Job(
+    return Job(
         id=id,
         title=title,
         company=company,
@@ -54,9 +54,8 @@ def build_job(
         seniority="senior" if is_senior(title) else "unknown",
         permit_phrase=permit_phrase(description),
         salary=salary(description),
+        skills=compare(title, description),
     )
-    job.fit = fit.score(job, description)
-    return job
 
 
 # tools accept up to 50; new_only asks the sources for more, to look past jobs already seen
@@ -71,13 +70,11 @@ def alternatives(query: str) -> list[str]:
 def _has_word(haystack: str, word: str, german: bool) -> bool:
     if german and len(word) >= 5:  # German joins words: "Softwareentwickler"
         return word in haystack
-    # boundaries only where the term itself ends in a letter or digit, so C++, C# and .NET work
-    start = r"(?<!\w)" if word[0].isalnum() else ""
-    end = r"(?!\w)" if word[-1].isalnum() else ""
-    return re.search(start + re.escape(word) + end, haystack) is not None
+    return _has_phrase(haystack, [word])
 
 
 def _has_phrase(text: str, words: list[str]) -> bool:
+    # boundaries only where the term itself ends in a letter or digit, so C++, C# and .NET work
     start = r"(?<!\w)" if words[0][0].isalnum() else ""
     end = r"(?!\w)" if words[-1][-1].isalnum() else ""
     return re.search(start + r"\W+".join(map(re.escape, words)) + end, text) is not None
@@ -104,7 +101,7 @@ def title_match(title: str, query: str) -> bool:
 
 
 def rank(query: str, sort: str = "title"):
-    """Sort key for reverse sorting. title: title matches first, then newest. newest. fit: best score first.
+    """Sort key for reverse sorting. title: title matches first, then newest. newest.
 
     With GERMAN_JOBS_GOOD_GERMAN on, ads that involve German come after all the others, in every order.
     """
@@ -115,8 +112,6 @@ def rank(query: str, sort: str = "title"):
         posted = job.posted or dt.date.min
         if sort == "newest":
             return (first, posted)
-        if sort == "fit":
-            return (first, job.fit["score"] if job.fit else -1, posted)
         return (first, title_match(job.title, query), posted)
 
     return key

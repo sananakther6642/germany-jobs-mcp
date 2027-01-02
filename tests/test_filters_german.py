@@ -107,16 +107,7 @@ def test_good_german_ads_are_hidden_unless_switched_on(monkeypatch):
     assert _dropped("Good German skills.", title="Engineer - German Speaking") == "english_only"
 
 
-def test_good_german_costs_no_fit_points_when_switched_on(tmp_path, monkeypatch):
-    path = tmp_path / "profile.toml"
-    path.write_text('german = "A2"')
-    monkeypatch.setenv("GERMAN_JOBS_PROFILE", str(path))
-    monkeypatch.setenv("GERMAN_JOBS_GOOD_GERMAN", "1")
-    assert _ad("Good German skills are required.").fit["penalties"] == []
-    assert _ad("Fluent German is required.").fit["penalties"] == ["German required"]
-
-
-@pytest.mark.parametrize("sort", ["title", "newest", "fit"])
+@pytest.mark.parametrize("sort", ["title", "newest"])
 def test_good_german_ads_come_after_all_others_when_switched_on(monkeypatch, sort):
     # the German ad is the newer one and has the query in its title, so it would otherwise come first
     german = _ad("Good German skills are required.", title="Python Developer")
@@ -300,3 +291,28 @@ def test_title_requires_german(title):
 )
 def test_title_does_not_require_german(title):
     assert title_requires_german(title) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Experience with Tableau is a strong plus\n\n Fluency in German & English",
+        "Fluent English and German. Degree in Chemistry.",
+        "Du hast sehr gute (mind. C1) Deutsch- und gute (mind. B2) Englischkenntnisse.",
+        "Native or near-native German and fluent English.",
+        "Language Skills: Native or bilingual German and professional English.",
+    ],
+)
+def test_phrasings_missed_in_second_sample(text):
+    assert german_required(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Fluent English and German is a plus.",
+        "Native or near-native German is a bonus.",
+    ],
+)
+def test_new_phrasings_can_still_be_optional(text):
+    assert german_required(text) is None

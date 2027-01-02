@@ -59,7 +59,10 @@ _FOREIGN = re.compile(
     r"\b(?:netherlands|nederland|france|switzerland|schweiz|austria|österreich|belgium|spain|italy|poland|denmark|sweden|"
     r"united kingdom|uk|england|ireland|portugal|czechia|luxembourg|usa|united states|india|"
     r"amsterdam|rotterdam|utrecht|eindhoven|delft|den haag|paris|london|hatfield|vienna|wien|zurich|zürich|geneva|basel|"
-    r"brugg|madrid|barcelona|milan|warsaw|copenhagen|stockholm|brussels|dublin|lisbon|prague)\b",
+    r"brugg|madrid|barcelona|milan|warsaw|copenhagen|stockholm|brussels|dublin|lisbon|prague|"
+    r"japan|china|philippines|finland|norway|hungary|romania|canada|singapore|tokyo|tokio|manila|linköping|detroit)\b|"
+    # "US" and a country prefix as in "CH-Zug", in capitals only
+    r"(?-i:\bUS\b|\b(?:US|UK|CH|AT|FR|NL|PL|ES|IT|JP|CN)-(?=[A-ZÄÖÜ]))",
     re.I,
 )
 

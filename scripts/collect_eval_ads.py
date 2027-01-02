@@ -10,18 +10,16 @@ Usage: collect_eval_ads.py            the first round
 
 import datetime as dt
 import json
-import os
 import random
 import sys
 from collections import Counter
 from pathlib import Path
 
 from germany_jobs_mcp.dedupe import company_key, same_city, similar_title
-from germany_jobs_mcp.filters import fit
-from germany_jobs_mcp.filters.other import ad_language, in_location, is_entry_level_blocked
+from germany_jobs_mcp.filters.other import ad_language, in_location
 from germany_jobs_mcp.http import HttpError, fetch
 from germany_jobs_mcp.sources import arbeitnow, boards, discover, englishjobs
-from germany_jobs_mcp.sources.common import html_to_text, matches_query
+from germany_jobs_mcp.sources.common import html_to_text
 
 SEED = 20261129
 QUOTA = {("boards", "en"): 40, ("arbeitnow", "en"): 40, ("boards", "de"): 20, ("arbeitnow", "de"): 20}
@@ -36,7 +34,6 @@ ROUND2_QUOTA = {
     ("englishjobs", "en"): 22,
     ("englishjobs_full", "en"): 8,
 }
-FIT_SIZE = 50
 _QUERIES = ("software engineer", "test engineer", "developer", "data engineer")
 
 
@@ -147,21 +144,6 @@ def collect_englishjobs(full: int = 20) -> list[dict]:
     return ads
 
 
-def fit_sample(pool: list[dict], roles: list[str], used: list[dict], seed: int = SEED) -> list[dict]:
-    """English ads whose title has a wanted role and is open to a starter: what a real search would return."""
-    wanted = [
-        a
-        for a in pool
-        if a["language"] == "en"
-        and any(matches_query(a["title"], "", role) for role in roles)
-        and not is_entry_level_blocked(a["title"], "")
-    ]
-    sources = {(a["source"], a["language"]) for a in wanted}
-    # no fixed share per source: take FIT_SIZE at random
-    ads = sample(wanted, seed, dict.fromkeys(sources, len(wanted)), 0, used)
-    return ads[:FIT_SIZE]
-
-
 def _write(path: Path, ads: list[dict]) -> None:
     path.parent.mkdir(exist_ok=True)
     path.write_text("".join(json.dumps(a, ensure_ascii=False) + "\n" for a in ads), encoding="utf-8")
@@ -173,16 +155,12 @@ def _read(path: Path) -> list[dict]:
 
 def main() -> None:
     kind = sys.argv[1] if len(sys.argv) > 1 else ""
-    out = OUT.with_name({"--round2": "ads_round2.jsonl", "--fit": "ads_fit.jsonl"}.get(kind, OUT.name))
+    out = OUT.with_name("ads_round2.jsonl" if kind == "--round2" else OUT.name)
     if out.exists():
         sys.exit(f"{out} exists; move it away first if you really want a new sample (labels belong to this one)")
     used = _read(OUT) + _read(OUT.with_name("ads_round2.jsonl"))
     pool = collect()
-    if kind == "--fit":
-        if not os.environ.get(fit.ENV):
-            sys.exit(f"set {fit.ENV} first: the sample takes its role words from the profile")
-        quota, ads = {}, fit_sample(pool, fit.profile()["roles"], used)
-    elif kind == "--round2":
+    if kind == "--round2":
         quota = ROUND2_QUOTA
         ads = sample(pool + collect_englishjobs(), SEED + 1, quota, 0, used)
     else:

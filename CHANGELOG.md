@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 (2027-01-02)
+
+- Breaking: removed the fit score, `sort="fit"` and the `semantic` extra. In the author's test of 50 ads the score ranked no
+  better than picking at random. With a profile, each job now has `skills.matched` and `skills.missing`; other profile
+  settings are ignored.
+- More German requirements are found, such as "near-native German" and "Fluency in German & English" under a line that
+  ends in "a plus". The second evaluation sample has been used for this, so its scores no longer count as unseen.
+- Arbeitnow descriptions with encoded HTML tags are cleaned before they are read.
+- Personio boards are read four at a time, and requests to Ashby and Greenhouse are half a second apart.
+- 68 more company boards, 227 in all.
+- Places such as "Manila", "US" and "CH-Zug" are no longer kept as German for Personio companies.
+
 ## 1.0.2 (2026-12-31)
 
 - `search_jobs` leaves out the url of englishjobs results, which is about 2,000 characters long. `get_job` gives it.

@@ -159,6 +159,8 @@ def test_permit_phrase_none():
         "Germany",
         "",
         "Beckingen",
+        "DE-Berlin",
+        "Bad Homburg vor der Höhe",
     ],
 )
 def test_in_germany_keeps_german_and_unknown(loc):
@@ -178,6 +180,12 @@ def test_in_germany_keeps_german_and_unknown(loc):
         "London; Remote",
         "Remote or London",
         "Spain/Portugal/Remote",
+        "US",
+        "Detroit, MI - Hybrid",
+        "Linköping",
+        "Manila",
+        "CH-Bronschhofen",
+        "JP-Tokio",
     ],
 )
 def test_in_germany_drops_foreign(loc):

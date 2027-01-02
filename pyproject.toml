@@ -1,6 +1,6 @@
 [project]
 name = "germany-jobs-mcp"
-version = "1.0.2"
+version = "2.0.0"
 description = "MCP server for finding recent English-friendly, entry-level jobs in Germany."
 readme = "README.md"
 license = "MIT"
@@ -20,10 +20,6 @@ dependencies = [
     "pydantic>=2.12",
     "truststore>=0.10",
 ]
-
-[project.optional-dependencies]
-# local text embeddings for the fit score, switched on with GERMAN_JOBS_SEMANTIC=1
-semantic = ["fastembed>=0.4"]
 
 [project.urls]
 Homepage = "https://github.com/sananakther6642/germany-jobs-mcp"
