@@ -7,12 +7,12 @@
     "url": "https://github.com/sananakther6642/germany-jobs-mcp",
     "source": "github"
   },
-  "version": "1.0.2",
+  "version": "2.0.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "germany-jobs-mcp",
-      "version": "1.0.2",
+      "version": "2.0.0",
       "transport": {
         "type": "stdio"
       },
@@ -33,20 +33,10 @@
         },
         {
           "name": "GERMAN_JOBS_PROFILE",
-          "description": "Optional TOML file with your skills, for the fit score",
+          "description": "Optional TOML file with your skills, to list which ones each ad names",
           "isRequired": false,
           "format": "filepath",
           "placeholder": "/path/to/profile.toml"
-        },
-        {
-          "name": "GERMAN_JOBS_SEMANTIC",
-          "description": "Set to 1 to add a local text embedding to the fit score (needs the semantic extra)",
-          "isRequired": false,
-          "default": "0",
-          "choices": [
-            "0",
-            "1"
-          ]
         },
         {
           "name": "GERMAN_JOBS_GOOD_GERMAN",

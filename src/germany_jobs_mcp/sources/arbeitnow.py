@@ -34,6 +34,11 @@ def _job_id(raw: dict[str, Any]) -> str:
     return f"arbeitnow:{company}:{raw.get('slug', '')}"
 
 
+def _text(raw: dict[str, Any]) -> str:
+    # some descriptions arrive with their tags entity-encoded, so one pass would leave the tags in
+    return html_to_text(html_to_text(raw.get("description", "")))
+
+
 def _build(raw: dict[str, Any], desc: str) -> Job:
     return build_job(
         id=_job_id(raw),
@@ -76,7 +81,7 @@ def parse_jobs(
         if abroad or not in_location(raw.get("location", ""), location):
             drop("location")
             continue
-        desc = html_to_text(raw.get("description", ""))
+        desc = _text(raw)
         if not matches_query(raw.get("title", ""), desc, query):
             drop("query")  # checked first: building a job is the slow part
             continue
@@ -162,6 +167,6 @@ def get_job(job_id: str) -> dict[str, Any]:
         for _, items in _pages():
             for raw in items:
                 if _job_id(raw) == job_id:
-                    desc = html_to_text(raw.get("description", ""))
+                    desc = _text(raw)
                     return dataclasses.asdict(_build(raw, desc)) | {"description": desc}
     raise ValueError(f"unknown job id: {job_id!r}")

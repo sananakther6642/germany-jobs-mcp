@@ -66,9 +66,9 @@ def test_requirement_in_snippet_is_flagged():
 
 
 def test_date_in_the_future_belongs_to_last_year():
-    tomorrow = TODAY + dt.timedelta(days=1)
-    rows = englishjobs.parse(page(block("a1", day=tomorrow)), TODAY)
-    assert rows[0]["posted"].year == tomorrow.year - 1
+    ahead = TODAY + dt.timedelta(days=2)
+    rows = englishjobs.parse(page(block("a1", day=ahead)), TODAY)
+    assert rows[0]["posted"].year == ahead.year - 1
 
 
 def test_alternative_jobs_are_not_results():

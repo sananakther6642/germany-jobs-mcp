@@ -20,7 +20,7 @@
 
 ---
 
-An MCP server that lets an assistant search recent jobs in Germany on 160 company career boards, Arbeitnow and
+An MCP server that lets an assistant search recent jobs in Germany on 227 company career boards, Arbeitnow and
 englishjobs.de, filtered for English-friendly and entry-level roles.
 
 Searching job sites by hand, or with one-off scripts, gives uneven results. This server returns the same
@@ -120,7 +120,7 @@ flowchart LR
 | `limit` | `25` | 1 to 50 |
 | `new_only` | `false` | only jobs that no earlier search returned |
 | `sources` | all | any of `boards`, `arbeitnow`, `englishjobs` |
-| `sort` | `title` | `title`: title matches first, then newest. `newest`. `fit`: best score first (needs a profile) |
+| `sort` | `title` | `title`: title matches first, then newest. `newest` |
 
 Each job carries its id, title, company, location, posting date and where the date came from, source, URL, ad
 language, `german_required` with the matched phrase, years asked, seniority, any work-permit phrase and `salary`
@@ -141,35 +141,21 @@ The response also lists the number of ads read, how many each filter dropped, th
 
 Set `GERMAN_JOBS_GOOD_GERMAN=1` and `english_only` also keeps ads that ask for good German and no more, such as
 "good German skills" or "gute Deutschkenntnisse". Ads asking for very good, fluent, native or a certified level
-(B1 to C2) stay hidden. Such an ad loses no fit points for German, but it is always listed after the other jobs,
+(B1 to C2) stay hidden. Such an ad is always listed after the other jobs,
 whatever the sort.
 
-## Fit score (optional, experimental)
+## Your skills (optional)
 
-**Do not rely on the order yet.** On 2026-12-08 the author marked 50 English ads from company boards and Arbeitnow as
-apply, maybe or no, without seeing the score. The ads were drawn at random from those with a wanted role in the title,
-leaving out titles above entry level. Of the 10 best-scored ads the author would apply to 7. Across all 50 it was 34,
-so 10 ads picked at random would give about the same. Apply and no ads had the same average score, 41. This is one
-person's answers on the rules score without the embedding, at commit `02e86d7` (`scripts/evaluate.py --fit`).
-
-Set `GERMAN_JOBS_PROFILE` to a TOML file and every job gets a `fit` score out of 100:
+Set `GERMAN_JOBS_PROFILE` to a TOML file with the skills you have:
 
 ```toml
 skills = ["Python", "Docker", "CI/CD", "C++"]
-german = "A2"            # A1 to C2
-years = 1                # years of experience
-roles = ["test", "developer"]   # words you want in a title
-avoid = ["SAP"]
 ```
 
-The score is 60 points times the share of the ad's skills that you have, plus 25 for a role in the title. It loses
-40 if the ad requires German and yours is below B2, 20 if it asks for more than your years plus one, 20 for a
-senior title and 30 for a word in `avoid`. `matched`, `missing` and `penalties` show why. Only skills in
-[skills.toml](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/src/germany_jobs_mcp/skills.toml) are
-counted, and englishjobs ads are scored on their snippet.
-
-Installing `germany-jobs-mcp[semantic]` and setting `GERMAN_JOBS_SEMANTIC=1` adds a text embedding that runs on
-your machine (the model is downloaded once). The score is then 70% rules and 30% embedding.
+Each job then gets `skills.matched` and `skills.missing`: the skills the ad names that you have and do not have. Only
+skills in [skills.toml](https://github.com/sananakther6642/germany-jobs-mcp/blob/main/src/germany_jobs_mcp/skills.toml)
+are counted, and englishjobs ads are read from their snippet. The lists do not change the order of results, and their
+accuracy has not been measured.
 
 ## Your own companies (optional)
 
@@ -210,7 +196,7 @@ next to this one. It is not part of this project and I have not reviewed it.
 
 ## Limits
 
-- **The first search is slow.** With an empty cache the company boards took 45 s on 2026-12-08 (3.7 s once cached),
+- **The first search is slow.** With an empty cache the company boards took 41 s on 2027-01-02 (4.8 s once cached),
   and some clients may time out. Boards not read within 50 s are listed in `failures`.
   Results are cached (company boards for 6 hours, the others for 1 hour), so searching again is much faster.
   The server also reads outdated company boards when it starts; `GERMAN_JOBS_WARMUP=0` turns this off.
@@ -265,6 +251,11 @@ labelled by hand under a [written rule](https://github.com/sananakther6642/germa
 
 So on Arbeitnow, about one ad in three that requires German was not flagged.
 
+The misses in this sample were then used to improve the detector for 2.0.0. It now flags all 31 ads here that require
+German, with the same 2 false flags, and the first sample's counts are unchanged. Because the detector was tuned on
+these ads, that is not a test result: the table above is still the latest score on unseen ads, and it describes the
+older detector.
+
 25 ads were labelled "unclear" and are left out. 22 of them are englishjobs snippets, which is every snippet in the
 sample, because the text is cut off. Do not read a missing flag on a snippet as "no German needed". 3 englishjobs ads
 were found in full on the company's board; none required German and none was flagged.
@@ -292,7 +283,7 @@ for anything commercial.
 
 The server sends an identifying User-Agent, pauses between requests to one host, caches results, and refuses any host
 that is not listed. It never logs in, applies or sends messages. It writes its cache and search history, and your
-company list when you call `find_company` with `add`. The optional semantic extra downloads its model once.
+company list when you call `find_company` with `add`.
 
 ## Development
 

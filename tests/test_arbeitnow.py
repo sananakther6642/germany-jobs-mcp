@@ -234,3 +234,11 @@ def test_title_naming_german_speakers_flags_the_job():
     job = parse_jobs([_raw("a", title="Engineer - German Speaking", description="")])[0]
     assert job.german_required is True
     assert job.german_phrase == "German Speaking"
+
+
+def test_escaped_html_is_removed_from_descriptions():
+    job = parse_jobs(
+        [_raw("a", description="&lt;li&gt;&lt;strong&gt;Fluent&lt;/strong&gt; German is required&lt;/li&gt;")]
+    )[0]
+    assert job.german_required is True
+    assert "<" not in job.german_phrase

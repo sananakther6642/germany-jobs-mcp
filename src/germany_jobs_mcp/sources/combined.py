@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from germany_jobs_mcp.dedupe import company_key, same_city, same_title, similar_title
-from germany_jobs_mcp.filters import fit
-from germany_jobs_mcp.http import HttpError
+from germany_jobs_mcp.filters import skills
+from germany_jobs_mcp.http import HttpError, cache_dir, write_file
 from germany_jobs_mcp.models import Job, SearchResult, SourceFailure
 from germany_jobs_mcp.sources import arbeitnow, boards, discover, englishjobs, tracker
 from germany_jobs_mcp.sources.common import MOST, build_job, rank
@@ -25,8 +25,7 @@ _KEEP_DAYS = 14  # englishjobs has no page per ad that may be read, so get_job a
 
 
 def _store() -> Path:
-    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    return root / "germany-jobs-mcp" / "englishjobs.json"
+    return cache_dir() / "englishjobs.json"
 
 
 def _stored() -> dict[str, dict[str, Any]]:
@@ -47,13 +46,7 @@ def _remember(jobs: list[Job]) -> None:
     today = dt.date.today().isoformat()
     with _writing:
         rows = _stored() | {job.id: dataclasses.asdict(job) | {"day": today} for job in jobs}
-        try:
-            _store().parent.mkdir(parents=True, exist_ok=True)
-            tmp = _store().with_suffix(f".{os.getpid()}.tmp")
-            tmp.write_text(json.dumps(rows, default=str), encoding="utf-8")
-            tmp.replace(_store())
-        except OSError:
-            pass  # the store is optional
+        write_file(_store(), json.dumps(rows, default=str))
 
 
 def _englishjobs_job(job_id: str, row: dict[str, Any]) -> dict[str, Any]:
@@ -150,8 +143,8 @@ def search(
     """One search over the chosen sources, ordered as sort says (see rank)."""
     extra = extra or {}
     limit = max(1, min(limit, MOST))
-    # the best fit or the newest can be any ad, so the sources must not cut theirs short by title
-    most = MOST if sort in ("fit", "newest") else max(limit, _PER_SOURCE)
+    # the newest can be any ad, so the sources must not cut theirs short by title
+    most = MOST if sort == "newest" else max(limit, _PER_SOURCE)
     args = (query, location, days, english_only, entry_level)
     rejects: list[Job] = []
     full_text = {"german_rejects": rejects}
@@ -192,14 +185,8 @@ def search(
     if len(found) > len(jobs):
         result.dropped["duplicate"] = len(found) - len(jobs)
     try:
-        wanted = fit.profile()
-        if problem := fit.add_semantic(jobs):
-            result.failures.append(SourceFailure("profile", problem))
-        if sort == "fit" and wanted is None:
-            sort = "title"
-            result.failures.append(SourceFailure("profile", f"sort=fit needs a profile: set {fit.ENV}"))
+        skills.profile()
     except ValueError as e:
-        sort = "title" if sort == "fit" else sort
         result.failures.append(SourceFailure("profile", str(e)))
     jobs.sort(key=rank(query, sort), reverse=True)
     result.jobs = jobs[:limit]

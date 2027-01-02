@@ -7,11 +7,11 @@ Nothing leaves the machine.
 import datetime as dt
 import hashlib
 import json
-import os
 import threading
 from collections.abc import Callable
 from pathlib import Path
 
+from germany_jobs_mcp.http import cache_dir, write_file
 from germany_jobs_mcp.models import Job, SearchResult
 from germany_jobs_mcp.sources.common import MOST
 
@@ -19,8 +19,7 @@ _KEEP_DAYS = 90  # longer than the 60 days a search can reach back
 
 
 def path() -> Path:
-    root = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    return root / "germany-jobs-mcp" / "seen.json"
+    return cache_dir() / "seen.json"
 
 
 def _keys(job: Job) -> list[str]:
@@ -36,16 +35,6 @@ def _load() -> dict[str, str]:
         return {key: day for key, day in data.items() if day >= oldest}
     except (OSError, ValueError, AttributeError, TypeError):
         return {}
-
-
-def _save(history: dict[str, str]) -> None:
-    try:
-        path().parent.mkdir(parents=True, exist_ok=True)
-        tmp = path().with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(history), encoding="utf-8")
-        tmp.replace(path())
-    except OSError:
-        pass  # the history is optional
 
 
 def _leave_out_long_links(result: SearchResult) -> None:
@@ -84,4 +73,4 @@ def _flag_and_remember(result: SearchResult, limit: int, new_only: bool) -> None
     del result.jobs[limit:]
     today = dt.date.today().isoformat()
     history.update({key: today for job in result.jobs for key in _keys(job)})
-    _save(history)
+    write_file(path(), json.dumps(history))

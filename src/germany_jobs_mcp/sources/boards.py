@@ -30,6 +30,10 @@ logger = logging.getLogger(__name__)
 _TTL = 6 * 3600
 _MAX_BYTES = 20 * 1024 * 1024  # large boards with full descriptions pass 5 MB
 _BUDGET = 50.0  # seconds; unchecked companies are reported and picked up from cache next time
+# seconds between requests: Ashby and Greenhouse serve every company from one host, so this sets the first search
+_DELAY = {"ashby": 0.5, "greenhouse": 0.5}
+# boards read side by side: each Personio company has its own host
+_WORKERS = {"personio": 4}
 
 # system -> {host key: URL template}
 SYSTEMS = {
@@ -219,7 +223,8 @@ _PARSERS = {
 
 
 def read_feed(url: str, company: dict[str, str], retries: int = 1) -> list[dict[str, Any]]:
-    body = fetch(url, retries=retries, ttl=_TTL, max_bytes=_MAX_BYTES)
+    delay = _DELAY.get(company["ats"], 1.0)
+    body = fetch(url, retries=retries, ttl=_TTL, delay=delay, max_bytes=_MAX_BYTES)
     try:
         return _PARSERS[company["ats"]](body, company["slug"])
     except (ValueError, KeyError, TypeError, AttributeError, ET.ParseError) as e:
@@ -339,9 +344,13 @@ def search(
                     on_progress(next(done), len(companies), company["name"])
         return out
 
-    # one worker per system: systems run side by side, each is asked one board at a time
-    groups = [[c for c in companies if c["ats"] == ats] for ats in SYSTEMS]
-    with ThreadPoolExecutor(max_workers=len(SYSTEMS)) as pool:
+    # systems run side by side; within one, _WORKERS boards at a time
+    groups = [
+        [c for c in companies if c["ats"] == ats][i :: _WORKERS.get(ats, 1)]
+        for ats in SYSTEMS
+        for i in range(_WORKERS.get(ats, 1))
+    ]
+    with ThreadPoolExecutor(max_workers=len(groups)) as pool:
         checked = [item for group in pool.map(check, groups) for item in group]
 
     result = SearchResult()

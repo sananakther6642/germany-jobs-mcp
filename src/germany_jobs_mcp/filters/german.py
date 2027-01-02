@@ -17,6 +17,10 @@ _RED = re.compile(
     r"\b(?:hervorragende|herausragende|perfekte|verhandlungssichere)[rsn]?\s+deutsch|"
     r"\bdeutsch\w*[^.!?\n]{0,40}\b(?:muttersprach\w*[- ]?niveau|ein\s+muss)\b|"
     r"\b(?:sicher|flie(?:ß|ss)end)\b[^.!?\n]{0,60}\bauf\s+deutsch\b|"
+    # --- phrasings missed on the second sample ---
+    r"\bnear[- ]native\s+german\b|\bnative\s+or\s+(?:near[- ]native|bilingual)\s+german\b|"
+    r"\bfluent\s+english\s+(?:and|&)\s+german\b|"
+    r"\((?:mind(?:\.|estens)\s+)?(?:b2|c1|c2)\)\s+deutsch|"
     # --- German named as the language of the work ---
     r"\b(?:calls|conversations|outreach)\s+(?:(?:happen|are\s+held|are\s+conducted|are)\s+)?in\s+german(?![\w-]|\s*(?:/|or\b))|"
     r"\bgerman\b[^.!?\n]{0,60}\benglish\b[^.!?\n]{0,40}\bneed\s+both\b|"
@@ -32,7 +36,7 @@ _RED = re.compile(
     r"verhandlungssicher|flie(?:ß|ss)end(?:e|es|en)?\s+deutsch|deutsch\s*\(?\s*(?:flie(?:ß|ss)end|verhandlungssicher|muttersprach)|"
     r"(?:gute|gutes|guten|guter|sehr gute|sehr gutes|sehr guten|ausgezeichnete|exzellente|fundierte|sichere|gute bis sehr gute)\s+deutsch|"
     r"deutsch(?:kenntnisse)?\s*(?:auf\s*|mind\.?\s*|mindestens\s*)?(?:niveau\s*)?\(?\s*(?:b1|b2|c1|c2)\b|"
-    r"\b(?:good|very good|excellent|strong|solid|fluent)\b[^.]{0,50}\bin\s+german\b|"
+    r"\b(?:good|very good|excellent|strong|solid|fluent)\b[^.\n]{0,50}\bin\s+german\b|"
     r"\b(?:fluent|fluency|proficient|proficiency)\s+in\s+(?:both\s+)?(?:english\s+(?:and|&)\s+)?german\b|"
     r"\bgerman\s+(?:and|&)\s+english\s+(?:fluency|skills)?\s*(?:are\s+)?(?:required|mandatory|essential|a must)|"
     r"(?:kommuniz\w*|kommunikation\w*|sprichst|sprechen|bewegst\s+dich|austausch|verständigen)[^.]{0,60}\b(?:auf|in)\s+deutsch|"

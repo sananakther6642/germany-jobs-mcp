@@ -3,6 +3,7 @@
 import datetime as dt
 import json
 import re
+import threading
 from unittest.mock import patch
 
 import pytest
@@ -220,3 +221,10 @@ def test_warm_up_survives_a_broken_board():
         for thread in boards.warm_up():
             thread.join(5)
     assert asked.call_count == 2
+
+
+def test_personio_boards_are_read_side_by_side(monkeypatch):
+    both = threading.Barrier(2, timeout=5)
+    monkeypatch.setattr(boards, "fetch_board", lambda company: both.wait() and [] or [])
+    companies = [{"name": n, "ats": "personio", "slug": n} for n in ("a", "b")]
+    assert boards.search(companies=companies).failures == []

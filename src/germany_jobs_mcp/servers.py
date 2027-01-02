@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from germany_jobs_mcp import __version__, seen
-from germany_jobs_mcp.filters import fit
+from germany_jobs_mcp.filters import skills
 from germany_jobs_mcp.http import HttpError
 from germany_jobs_mcp.models import SearchResult
 from germany_jobs_mcp.sources import boards, combined, discover, tracker
@@ -73,19 +73,18 @@ def _add_resources_and_prompt(server: MCPServer) -> None:
 
     @server.resource("germany-jobs://profile", description="The user's job profile, if one is set up.")
     def profile() -> str:
-        path = os.environ.get(fit.ENV)
+        path = os.environ.get(skills.ENV)
         if not path:
-            return f"No profile. Set {fit.ENV} to a TOML file with your skills."
+            return f"No profile. Set {skills.ENV} to a TOML file with your skills."
         try:
             return Path(path).read_text(encoding="utf-8")
         except (OSError, UnicodeError) as e:
-            return f"cannot read the file named by {fit.ENV}: {e}"
+            return f"cannot read the file named by {skills.ENV}: {e}"
 
     @server.prompt(description="Show the jobs that are new since the last search. Separate several roles with OR.")
     def daily_search(roles: str, city: str = "Germany") -> str:
-        order = ' and sort="fit"' if os.environ.get(fit.ENV) else ""
         steps = [
-            f'Call search_jobs with query="{roles}", location="{city}", new_only=true{order}.',
+            f'Call search_jobs with query="{roles}", location="{city}", new_only=true.',
             "List each job with its title, company, location, posting date and url. "
             "Call get_job for the url where a result has none.",
             "Say what failures lists, because those sources were not checked.",
@@ -112,7 +111,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         "sources limits the search; leave it empty to search everything. "
         "Several query words must all be in the title or stand together in the text, so keep queries short. "
         'With a query, title matches come first, then newest; separate several roles with OR. sort="newest" ignores '
-        'titles. With a profile each job has a fit score out of 100 and sort="fit" puts the best first. '
+        "titles. With a profile each job lists which of the ad's skills are and are not in it. "
         "new is false for jobs an earlier search returned; new_only=true hides those. "
         "By default drops German-language or German-required ads and non-entry-level roles. englishjobs is "
         "checked by snippet only and needs a query or a city. If the user configured a tracker, applied shows "
@@ -129,7 +128,7 @@ def build(extra_sources: Mapping[str, Any] | None = None) -> MCPServer:
         limit: Annotated[int, Field(ge=1, le=50)] = 25,
         new_only: bool = False,
         sources: list[source_name] | None = None,
-        sort: Literal["title", "newest", "fit"] = "title",
+        sort: Literal["title", "newest"] = "title",
     ) -> SearchResult:
         loop = anyio.lowlevel.current_token()
 
