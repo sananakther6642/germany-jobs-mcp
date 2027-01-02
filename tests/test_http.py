@@ -26,6 +26,7 @@ from germany_jobs_mcp.http import HttpError, _opener, _SafeRedirect, cache_age, 
         "https://acme.recruitee.com/api/offers/",
         "https://acme.jobs.personio.de/xml",
         "https://acme.jobs.personio.com/xml",
+        "https://acme.teamtailor.com/jobs.rss",
         "https://englishjobs.de/jobs/python",
     ],
 )

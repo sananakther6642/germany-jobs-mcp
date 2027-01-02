@@ -1,4 +1,4 @@
-"""Company job boards: Greenhouse, Ashby, Lever, Recruitee, Personio.
+"""Company job boards: Greenhouse, Ashby, Lever, Recruitee, Personio, Teamtailor.
 
 Only the companies listed in companies.toml, or in the user's own list, are queried. Each board is cached for 6 hours.
 """
@@ -16,6 +16,7 @@ import tomllib
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from email.utils import parsedate_to_datetime
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -48,12 +49,14 @@ SYSTEMS = {
         "": "https://{}.jobs.personio.de/xml?language=en",
         "com": "https://{}.jobs.personio.com/xml?language=en",
     },
+    # the feed stops at 100 jobs unless asked for more
+    "teamtailor": {"": "https://{}.teamtailor.com/jobs.rss?per_page=200"},
 }
 
 
 ENV = "GERMAN_JOBS_COMPANIES"
 # these systems put the slug in the host name, where a dot would change the domain
-_SUBDOMAIN = ("recruitee", "personio")
+_SUBDOMAIN = ("recruitee", "personio", "teamtailor")
 
 
 def check_company(company: dict[str, Any]) -> None:
@@ -186,12 +189,17 @@ def _recruitee(body: str, slug: str) -> list[dict[str, Any]]:
     ]
 
 
-def _personio(body: str, slug: str) -> list[dict[str, Any]]:
+def _xml(body: str, root_tag: str) -> ET.Element:
     if "<!DOCTYPE" in body:  # no entity definitions from an untrusted feed
         raise ValueError("unexpected DOCTYPE in feed")
     root = ET.fromstring(body.encode())
-    if root.tag != "workzag-jobs":
+    if root.tag != root_tag:
         raise ValueError(f"unexpected root element {root.tag!r}")
+    return root
+
+
+def _personio(body: str, slug: str) -> list[dict[str, Any]]:
+    root = _xml(body, "workzag-jobs")
     jobs = []
     for p in root.findall("position"):
         key = p.findtext("id", "")
@@ -213,12 +221,43 @@ def _personio(body: str, slug: str) -> list[dict[str, Any]]:
     return jobs
 
 
+def _teamtailor(body: str, slug: str) -> list[dict[str, Any]]:
+    root = _xml(body, "rss")
+    ns = {"tt": "https://teamtailor.com/locations"}
+
+    def places(item: ET.Element) -> str:
+        parts = []
+        for p in item.findall("tt:locations/tt:location", ns):
+            city, country = p.findtext("tt:city", "", ns), p.findtext("tt:country", "", ns)
+            parts += [city, country] if city or country else [p.findtext("tt:name", "", ns)]
+        return _joined(*parts)
+
+    def published(item: ET.Element) -> dt.date | None:
+        try:
+            return parsedate_to_datetime(item.findtext("pubDate", "")).date()
+        except ValueError:
+            return None
+
+    return [
+        {
+            "key": item.findtext("guid", ""),
+            "title": item.findtext("title", ""),
+            "location": places(item),
+            "posted": published(item),
+            "url": item.findtext("link", ""),
+            "description": html_to_text(item.findtext("description", "")),
+        }
+        for item in root.findall("channel/item")
+    ]
+
+
 _PARSERS = {
     "greenhouse": _greenhouse,
     "ashby": _ashby,
     "lever": _lever,
     "recruitee": _recruitee,
     "personio": _personio,
+    "teamtailor": _teamtailor,
 }
 
 
